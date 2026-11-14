@@ -10,7 +10,7 @@
     "uuid": "6e3f871d-5276-4825-b471-48e410c0ff2d",
     "sdkVersion": "3",
     "enableMultiJS": true,
-    "targetPlatforms": ["aplite", "basalt", "chalk", "diorite", "emery", "flint"],
+    "targetPlatforms": ["aplite", "basalt", "chalk", "diorite", "emery", "flint", "gabbro"],
     "watchapp": { "watchface": false },
     "capabilities": ["configurable"],
     "messageKeys": ["Cmd", "Count", "Idx", "Id", "Name", "Sec", "Done", "Title", "Info", "Hint", "Status", "Text"],

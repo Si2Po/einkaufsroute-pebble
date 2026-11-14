@@ -214,8 +214,10 @@ static void inbox_received(DictionaryIterator *it, void *ctx) {
 static DictationSession *s_dict;
 static void dict_done(DictationSession *s, DictationSessionStatus st, char *text, void *ctx) {
   if (st == DictationSessionStatusSuccess && text && text[0]) { send_cmd(CMD_ADD, NULL, false, text); set_status("Speichere …"); }
-  else if (st == DictationSessionStatusFailureNoMicrophone) set_status("Kein Mikrofon");
-  else if (st == DictationSessionStatusFailureConnectivityError || st == DictationSessionStatusFailureDisabled) set_status("Diktieren geht nicht");
+  else if (st == DictationSessionStatusFailureNoSpeechDetected) set_status("Nichts gehört");
+  else if (st == DictationSessionStatusFailureConnectivityError || st == DictationSessionStatusFailureDisabled ||
+           st == DictationSessionStatusFailureInternalError || st == DictationSessionStatusFailureRecognizerError) set_status("Diktieren geht nicht");
+  // abgelehnt oder abgebrochen: nichts tun
 }
 static void start_dictation(void) {
   if (!s_dict) s_dict = dictation_session_create(200, dict_done, NULL);

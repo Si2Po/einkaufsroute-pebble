@@ -10,7 +10,7 @@ Pebble-App zur Einkaufsroute (PWA im Nachbarordner `../einkaufsroute`). Zeigt ei
 - `src/pkjs/grund.js` ist eine Abschrift der Hilfsfunktionen aus `../einkaufsroute/js/grund.js` (`splitSpoken`, `parseEntry`, `dupKey`, `keywordGuess`). Gleich halten.
 - Nachrichten Uhr ↔ Handy: Aufbau im Kopfkommentar von `src/pkjs/index.js`. Neue Schlüssel in `package.json` (`messageKeys`) eintragen. Das Handy schickt die Liste fertig sortiert in Abschnitten; die Uhr sortiert nichts.
 - Speicher der Uhr ist knapp (Classic: 24 KB für alles). Grenzen stehen oben in `main.c` (`MAX_ITEMS`, Längen) und passend in `index.js` (`fit(…)`, `max`).
-- Uhren: aplite (Classic/Steel, schwarz-weiß, kein Mikrofon), basalt (Time), chalk (Round), diorite (Pebble 2), emery (Time 2), flint (Pebble 2 Duo). Unterschiede über `PBL_IF_…`-Makros und `PBL_MICROPHONE`.
+- Uhren: aplite (Classic/Steel, schwarz-weiß, kein Mikrofon), basalt (Time), chalk (Round), diorite (Pebble 2), emery (Time 2), flint (Pebble 2 Duo), gabbro (Round 2). Unterschiede über `PBL_IF_…`-Makros und `PBL_MICROPHONE`.
 
 ## Testen
 - `pebble build`, dann `pebble install --emulator basalt` (auch die anderen Uhren durchprobieren), Einstellungen: `pebble emu-app-config`.

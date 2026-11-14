@@ -12,7 +12,7 @@ Hobbyprojekt, ohne Gewähr.
 - **Mitte lang drücken** lädt neu. Sonst holt die App alle 30 Sekunden Änderungen anderer.
 - Ohne Netz im Laden: Die zuletzt geladene Liste bleibt sichtbar, Haken werden gemerkt und später gespeichert.
 
-Läuft auf Pebble Classic/Steel, Time/Time Steel, Time Round, Pebble 2, Pebble 2 Duo und Pebble Time 2.
+Läuft auf Pebble Classic/Steel, Time/Time Steel, Time Round, Pebble 2, Pebble 2 Duo, Pebble Time 2 und Pebble Round 2.
 
 ## Einrichten
 
@@ -29,7 +29,7 @@ Gebraucht wird das Pebble-SDK (Anleitung: <https://developer.repebble.com/sdk/>)
 
 ```sh
 pebble build                                   # baut build/einkaufsroute-pebble.pbw
-pebble install --emulator basalt               # im Emulator starten (aplite, basalt, chalk, diorite, emery, flint)
+pebble install --emulator basalt               # im Emulator starten (aplite, basalt, chalk, diorite, emery, flint, gabbro)
 pebble emu-app-config --emulator basalt        # Einstellungsseite des Emulators öffnen
 pebble install --phone 192.168.x.x             # auf die echte Uhr (Entwicklerverbindung in der Pebble-App einschalten)
 pebble logs --emulator basalt                  # Meldungen mitlesen
