@@ -1,0 +1,52 @@
+# Einkaufsroute für die Pebble
+
+Die Einkaufsliste der [Einkaufsroute](https://si2po.github.io/einkaufsroute/) am Handgelenk: ansehen, abhaken und Neues diktieren, ohne das Handy aus der Tasche zu holen.
+
+Hobbyprojekt, ohne Gewähr.
+
+## Was die App kann
+
+- Zeigt eine Liste, sortiert nach Kategorien (Einkaufsliste) oder Abschnitten (einfache Liste), Erledigtes am Ende.
+- **Mitte** hakt einen Eintrag ab, nochmal drücken nimmt den Haken zurück.
+- **„+ Hinzufügen“** ganz oben: Eintrag diktieren, auch mehrere auf einmal („Milch, Brot und zwei Butter“). Nur auf Uhren mit Mikrofon.
+- **Mitte lang drücken** lädt neu. Sonst holt die App alle 30 Sekunden Änderungen anderer.
+- Ohne Netz im Laden: Die zuletzt geladene Liste bleibt sichtbar, Haken werden gemerkt und später gespeichert.
+
+Läuft auf Pebble Classic/Steel, Time/Time Steel, Time Round, Pebble 2, Pebble 2 Duo und Pebble Time 2.
+
+## Einrichten
+
+1. In der Einkaufsroute anmelden, die Liste bearbeiten und unter „Teilen“ auf **Per Link teilen** tippen. Link kopieren.
+2. In der Pebble-App am Handy die Einstellungen von „Einkaufsroute“ öffnen (Zahnrad), den Link einfügen, speichern.
+
+Die Uhr braucht kein Konto. Mit dem Link kann sie die Liste ansehen, abhaken und ergänzen, aber nichts löschen. „Teilen beenden“ in der Einkaufsroute sperrt auch die Uhr wieder aus.
+
+Diktieren versteht die Sprache, die in der Pebble-App eingestellt ist.
+
+## Selbst bauen
+
+Gebraucht wird das Pebble-SDK (Anleitung: <https://developer.repebble.com/sdk/>).
+
+```sh
+pebble build                                   # baut build/einkaufsroute-pebble.pbw
+pebble install --emulator basalt               # im Emulator starten (aplite, basalt, chalk, diorite, emery, flint)
+pebble emu-app-config --emulator basalt        # Einstellungsseite des Emulators öffnen
+pebble install --phone 192.168.x.x             # auf die echte Uhr (Entwicklerverbindung in der Pebble-App einschalten)
+pebble logs --emulator basalt                  # Meldungen mitlesen
+```
+
+## Aufbau
+
+| Datei | Aufgabe |
+|---|---|
+| `src/c/main.c` | Uhr: Liste zeichnen, Knöpfe, Diktieren |
+| `src/pkjs/index.js` | Handy: Liste holen, an die Uhr schicken, Haken und Neues speichern, Puffer ohne Netz |
+| `src/pkjs/grund.js` | Diktiertes zerlegen, Mengen erkennen, Kategorie erraten (aus der Einkaufsroute übernommen) |
+| `src/pkjs/einstellungen.js` | Einstellungsseite für den Teilen-Link |
+| `package.json` | Name, Kennung, unterstützte Uhren, Nachrichten-Schlüssel |
+
+Wer die Einkaufsroute mit eigener Datenbank betreibt, trägt Adresse und öffentlichen Schlüssel oben in `src/pkjs/index.js` ein (`EK`).
+
+## Datenschutz
+
+Die App speichert den Teilen-Link und die zuletzt geladene Liste in der Pebble-App am Handy. Sie spricht nur mit der Datenbank der Einkaufsroute. Diktiertes wandelt der Sprachdienst der Pebble-App in Text um.
