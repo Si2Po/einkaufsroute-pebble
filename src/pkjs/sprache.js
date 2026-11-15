@@ -1,5 +1,7 @@
-/* Sprache des Handy-Teils: Deutsch oder Englisch, nach der Sprache der Uhr (wie das Diktieren).
-   Unbekannt oder Deutsch: Deutsch. Im Code stehen die deutschen Texte in T('…'); der deutsche Text ist der Schlüssel
+/* Sprache des Handy-Teils: Deutsch oder Englisch. Gewählt auf der Einstellungsseite (localStorage „lang“: auto/de/en);
+   „auto“ = nach der Sprache der Uhr, unbekannt oder Deutsch: Deutsch. Danach richten sich Texte, Standard-Kategorien und das
+   Zerlegen beim Diktieren (grund.js); die Uhr bekommt die Sprache mit jeder Liste (BEGIN, Lang).
+   Im Code stehen die deutschen Texte in T('…'); der deutsche Text ist der Schlüssel
    für die englische Fassung in EN (wie js/sprache.js und js/en.js der App). Platzhalter: T('{n} Einträge dazu', { n: 3 }).
    Neuer Text: auf Deutsch in T('…') schreiben und hier in EN ergänzen. Altes JavaScript (siehe CLAUDE.md). */
 
@@ -40,12 +42,23 @@ var EN = {
   'Noch keine Liste gespeichert.': 'No list saved yet.',
   'Entfernen': 'Remove',
   'Neue Liste': 'New list',
-  ' (Link gilt nicht mehr)': ' (link no longer valid)'
+  ' (Link gilt nicht mehr)': ' (link no longer valid)',
+  'Automatisch (wie die Uhr)': 'Automatic (like the watch)',
+  'Gilt für die Texte und das Zerlegen beim Diktieren. Stell sie so ein wie die Diktiersprache der Uhr.': 'Applies to the texts and to splitting dictated text. Set it to match the dictation language of your watch.'
 };
 
 var LANG = 'de';
-// Sprache der Uhr lesen (geht erst, wenn die Uhr verbunden ist: beim Ereignis „ready“ aufrufen)
+// Gewählte Sprache: 'auto', 'de' oder 'en'
+function pref() {
+  var p = '';
+  try { p = JSON.parse(localStorage.getItem('lang') || '"auto"'); } catch (e) { /* egal */ }
+  return p === 'de' || p === 'en' ? p : 'auto';
+}
+function setPref(p) { try { localStorage.setItem('lang', JSON.stringify(p === 'de' || p === 'en' ? p : 'auto')); } catch (e) { /* egal */ } }
+// Sprache festlegen: gewählte, sonst die der Uhr (geht erst, wenn die Uhr verbunden ist: beim Ereignis „ready“ aufrufen)
 function detect() {
+  var p = pref();
+  if (p !== 'auto') { LANG = p; return LANG; }
   var l = '';
   try { l = Pebble.getActiveWatchInfo().language || ''; } catch (e) { /* noch keine Uhr */ }
   if (!l) { try { l = navigator.language || ''; } catch (e) { /* egal */ } }
@@ -58,4 +71,4 @@ function T(s, vars) {
   return out;
 }
 
-module.exports = { T: T, detect: detect, lang: function () { return LANG; }, EN: EN };
+module.exports = { T: T, detect: detect, pref: pref, setPref: setPref, lang: function () { return LANG; }, EN: EN };

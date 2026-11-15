@@ -14,7 +14,7 @@
    So geht Abhaken auch ohne Netz, es wird später nachgeholt (auch für eine Liste, die gerade nicht auf der Uhr ist).
 
    Nachrichten (Schlüssel siehe package.json, messageKeys), Feld Cmd:
-     Handy -> Uhr: 1 BEGIN {Count, Title, Info, Hint}, 2 SEC {Idx, Name, Done: 1 = zum Aufklappen („Erledigt“)}, 3 ITEM {Idx, Id, Name, Sec, Done}, 4 END,
+     Handy -> Uhr: 1 BEGIN {Count, Title, Info, Hint, Lang: 1 = Englisch}, 2 SEC {Idx, Name, Done: 1 = zum Aufklappen („Erledigt“)}, 3 ITEM {Idx, Id, Name, Sec, Done}, 4 END,
                    5 STATUS {Status}  (Kopfzeile, z. B. „Offline“, leer = Listenname)
      Uhr -> Handy: 10 LOAD, 11 CHECK {Id, Done}, 12 ADD {Text}  */
 
@@ -243,7 +243,7 @@ function pushView() {
   S.sent = sig;
   // Noch nicht verschickte Teile einer älteren Liste verwerfen (die gerade unterwegs ist, bleibt)
   queue = queue.filter(function (m, n) { return (inFlight && n === 0) || m.Cmd === CMD.STATUS; });
-  send({ Cmd: CMD.BEGIN, Count: v.items.length, Title: fit(v.title, 31), Info: fit(v.info, 39), Hint: fit(v.hint, 39) });
+  send({ Cmd: CMD.BEGIN, Count: v.items.length, Title: fit(v.title, 31), Info: fit(v.info, 39), Hint: fit(v.hint, 39), Lang: L.lang() === 'en' ? 1 : 0 });
   v.secs.forEach(function (name, n) { send({ Cmd: CMD.SEC, Idx: n, Name: name, Done: n === v.fold ? 1 : 0 }); });
   v.items.forEach(function (i, n) { send({ Cmd: CMD.ITEM, Idx: n, Id: i.id, Name: i.name, Sec: i.sec, Done: i.done ? 1 : 0 }); });
   send({ Cmd: CMD.END });
@@ -327,6 +327,9 @@ Pebble.addEventListener('showConfiguration', function () {
 Pebble.addEventListener('webviewclosed', function (e) {
   var r = E.readResponse(e && e.response);
   if (!r) return;
+  // Sprache gewechselt: alles in der neuen Sprache neu aufbauen (Texte, Kategorien, Zerlegen) und an die Uhr schicken
+  var langChanged = false;
+  if (r.lang && r.lang !== L.pref()) { L.setPref(r.lang); G.setLang(L.detect()); langChanged = true; S.sent = ''; setStatus(''); }
   var lists = [], seen = {}, want = '';
   var take = function (link, makeActive) {
     var k = E.linkKey(link);
@@ -339,13 +342,13 @@ Pebble.addEventListener('webviewclosed', function (e) {
   if (!seen[want]) want = lists.length ? lists[0].key : '';
   S.lists.forEach(function (l) { if (!seen[l.key]) lsDel('cache:' + l.key); });  // entfernte Listen vergessen
   S.lists = lists;
-  if (want !== S.key) setActive(want); else saveLists();
+  if (want !== S.key) setActive(want); else { saveLists(); if (langChanged) pushView(); }
   fetchNames();
 });
 
 // ---------- Start ----------
 Pebble.addEventListener('ready', function () {
-  G.setLang(L.detect());  // Sprache der Uhr: Texte, Standard-Kategorien, gesprochene Eingabe
+  G.setLang(L.detect());  // gewählte Sprache oder die der Uhr: Texte, Standard-Kategorien, gesprochene Eingabe
   pushView();  // sofort die zuletzt bekannte Liste zeigen, dann frisch holen
   refresh();
   setInterval(refresh, POLL);

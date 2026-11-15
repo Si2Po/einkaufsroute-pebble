@@ -72,7 +72,8 @@ function start(dbs, storage, language) {
       rows: function () { return els.ls.kids.map(function (r) { return r.kids.length ? (r.kids[0].checked ? '(•) ' : '( ) ') + r.kids[1].textContent : r.textContent; }); },
       add: function (link) { els.l.value = link; },
       pick: function (n) { els.ls.kids[n].kids[0].onchange(); },
-      remove: function (n) { els.ls.kids[n].kids[2].onclick({ preventDefault: function () {} }); }
+      remove: function (n) { els.ls.kids[n].kids[2].onclick({ preventDefault: function () {} }); },
+      lang: function (v) { doc.getElementById('lg').value = v; }
     };
     var before = page.rows();
     if (act) act(page);
@@ -161,6 +162,14 @@ function start(dbs, storage, language) {
   ok(T.dbs.KEY.items.length === 4 && T.text().indexOf('Bread & Bakery: ☐ Bread') > 0 && T.text().indexOf('Fruit & Vegetables: ☐ Bananas') > 0, 'englisch diktiert: zerlegt und eingeordnet, Milch nicht doppelt');
   T.check('e1', true); T.check('x', true); await wait(2700);
   ok(T.text().indexOf('▸ Done (2)') > 0, 'abgehakt: Done (2)');
+  T.settings(function (p) { p.lang('de'); }); await wait(60);
+  ok(T.text().indexOf('Brot & Backwaren: ☐ Bread') > 0 && T.text().indexOf('▸ Erledigt (2)') > 0 && T.sent.filter(function (m) { return m.Cmd === 1; }).pop().Lang === 0, 'Schalter auf Deutsch (Uhr englisch): deutsche Texte und Kategorien, Uhr bekommt Lang 0');
+  T.settings(); await wait(20);
+  ok(/<option value="de" selected>/.test(decodeURIComponent(T.url)) && decodeURIComponent(T.url).indexOf('Welche Liste soll auf die Uhr?') > 0, 'Einstellungsseite jetzt deutsch, „Deutsch“ ausgewählt');
+  T.say('ich brauche Butter und zwei Gurken'); await wait(120);
+  ok(T.text().indexOf('Milch & Käse: ☐ Butter') > 0 && T.text().indexOf('☐ Bananas, ☐ Gurken') > 0, 'deutsch diktiert bei englischer Uhr: richtig zerlegt');
+  T.settings(function (p) { p.lang('auto'); }); await wait(60);
+  ok(T.text().indexOf('▸ Done (2)') > 0 && T.sent.filter(function (m) { return m.Cmd === 1; }).pop().Lang === 1, 'Schalter auf Automatisch: wieder wie die Uhr (Englisch)');
   T = start({ KEY: mk('Liste', []) }, {}, 'de_DE');
   T.settings(function (p) { p.add('KEY'); }); await wait(80);
   ok(T.watch().info === 'Die Liste ist leer', 'Uhr auf Deutsch: deutsche Texte');

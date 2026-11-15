@@ -70,11 +70,13 @@ static int s_sec_start[MAX_SECS], s_sec_cnt[MAX_SECS];
 static char s_status[TEXT_LEN];
 static GFont s_font;
 
-// Texte auf der Uhr: Deutsch, wenn die Uhr auf Deutsch steht, sonst Englisch (alle anderen Texte schickt das Handy fertig übersetzt)
+// Texte auf der Uhr: Sprache aus den Einstellungen am Handy (kommt mit jeder Liste, BEGIN Lang, und wird gemerkt);
+// vor der ersten Liste die Sprache der Uhr. Alle anderen Texte schickt das Handy fertig übersetzt.
 typedef struct { const char *add, *dictate, *loading, *saving, *heard_none, *dict_fail, *no_mic; } Texts;
 static const Texts TXT_DE = { "+ Hinzufügen", "Diktieren", "Lade …", "Speichere …", "Nichts gehört", "Diktieren geht nicht", "Kein Mikrofon" };
 static const Texts TXT_EN = { "+ Add", "Dictate", "Loading …", "Saving …", "Nothing heard", "Dictation failed", "No microphone" };
 static const Texts *s_txt = &TXT_DE;
+#define PERSIST_LANG 1  // gemerkte Sprache: 0 = Deutsch, 1 = Englisch
 
 // ---------- Hilfen ----------
 static void copy_str(char *dst, size_t n, DictionaryIterator *it, uint32_t key) {
@@ -218,6 +220,11 @@ static void inbox_received(DictionaryIterator *it, void *ctx) {
       copy_str(s_new.title, TEXT_LEN, it, MESSAGE_KEY_Title);
       copy_str(s_new.info, INFO_LEN, it, MESSAGE_KEY_Info);
       copy_str(s_new.hint, INFO_LEN, it, MESSAGE_KEY_Hint);
+      Tuple *lang = dict_find(it, MESSAGE_KEY_Lang);
+      if (lang) {
+        s_txt = lang->value->int32 ? &TXT_EN : &TXT_DE;
+        persist_write_int(PERSIST_LANG, lang->value->int32 ? 1 : 0);
+      }
       s_receiving = true;
       break;
     }
@@ -415,7 +422,8 @@ static void win_unload(Window *w) { menu_layer_destroy(s_menu); }
 
 static void init(void) {
   s_font = fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD);
-  if (strncmp(i18n_get_system_locale(), "de", 2) != 0) s_txt = &TXT_EN;
+  if (persist_exists(PERSIST_LANG)) s_txt = persist_read_int(PERSIST_LANG) ? &TXT_EN : &TXT_DE;
+  else if (strncmp(i18n_get_system_locale(), "de", 2) != 0) s_txt = &TXT_EN;
   strcpy(s_cur.title, "Einkaufsroute");
   strncpy(s_cur.info, s_txt->loading, INFO_LEN - 1);
   s_cur.fold = s_new.fold = -1;

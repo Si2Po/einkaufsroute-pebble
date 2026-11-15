@@ -1,7 +1,7 @@
 {
   "name": "einkaufsroute-pebble",
   "author": "si2po",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "keywords": ["pebble-app"],
   "private": true,
   "dependencies": {},
@@ -16,7 +16,7 @@
     "usesPermissions": [
       { "name": "Internet", "parameters": { "domains": ["hshlepbjrqqfpvjcghmy.supabase.co"] } }
     ],
-    "messageKeys": ["Cmd", "Count", "Idx", "Id", "Name", "Sec", "Done", "Title", "Info", "Hint", "Status", "Text"],
+    "messageKeys": ["Cmd", "Count", "Idx", "Id", "Name", "Sec", "Done", "Title", "Info", "Hint", "Status", "Text", "Lang"],
     "resources": {
       "media": [
         { "type": "bitmap", "name": "MENU_ICON", "file": "images/menu_icon.png", "menuIcon": true }

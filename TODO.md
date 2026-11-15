@@ -1,6 +1,6 @@
 # Offene Punkte
 
-Stand 15.11.2026: Deutsch und Englisch (1.4.0, nach Sprache der Uhr, im Emulator auf Englisch geprüft). Läuft im Emulator auf allen sieben Uhren (aplite, basalt, chalk, diorite, emery, flint, gabbro): Liste ansehen, abhaken, Erledigt aufklappen. Diktieren nur im Emulator (basalt) probiert. Mehrere Listen merken ist eingebaut, aber erst nachgestellt getestet.
+Stand 15.11.2026: Deutsch und Englisch (1.5.0: Schalter auf der Einstellungsseite, Automatisch = wie die Uhr; im Emulator geprüft). Läuft im Emulator auf allen sieben Uhren (aplite, basalt, chalk, diorite, emery, flint, gabbro): Liste ansehen, abhaken, Erledigt aufklappen. Diktieren nur im Emulator (basalt) probiert. Mehrere Listen merken ist eingebaut, aber erst nachgestellt getestet.
 
 ## Als Nächstes
 - [ ] Auf einer echten Uhr testen (`pebble install --phone <IP>`, Entwicklerverbindung in der Pebble-App einschalten): Mikrofon, Vibration beim Abhaken, Verhalten ohne Netz im Laden.
