@@ -47,6 +47,8 @@ pebble logs --emulator basalt                  # Meldungen mitlesen
 | `src/pkjs/grund.js` | Diktiertes zerlegen, Mengen erkennen, Kategorie erraten (aus der Einkaufsroute übernommen) |
 | `src/pkjs/einstellungen.js` | Einstellungsseite: Teilen-Links merken, Liste für die Uhr wählen |
 | `package.json` | Name, Kennung, unterstützte Uhren, Nachrichten-Schlüssel |
+| `resources/images/` | Symbol im Menü der Uhr: `menu_icon~bw.png` (schwarz-weiße Uhren), `menu_icon~color.png` (farbige) |
+| `store/` | Symbole für den Store (144 und 48 Pixel), aus dem Symbol der Einkaufsroute |
 
 Wer die Einkaufsroute mit eigener Datenbank betreibt, trägt Adresse und öffentlichen Schlüssel oben in `src/pkjs/index.js` ein (`EK`).
 

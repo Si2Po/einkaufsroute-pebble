@@ -9,7 +9,8 @@ Stand 15.11.2026: Läuft im Emulator (basalt): Liste ansehen, abhaken, diktieren
 
 ## Für den Store (Rebble / Pebble)
 - [ ] Bildschirmfotos je Uhren-Art (`pebble screenshot --emulator <uhr>`).
-- [ ] Größere Symbole und Titelbild.
+- [x] Symbole 144 und 48 Pixel liegen in `store/`.
+- [ ] Titelbild für den Store.
 - [ ] Beschreibungstext (Deutsch, eventuell Englisch).
 - [x] Projekt auf GitHub: https://github.com/Si2Po/einkaufsroute-pebble
 - [ ] Hinweis auf die Uhr-App in der Einkaufsroute ergänzen (Hilfe oder „Über diese App“ in `ueber.html`, auch wegen Datenschutz: Pebble-App und Sprachdienst).
