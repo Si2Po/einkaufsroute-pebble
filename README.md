@@ -6,7 +6,8 @@ Hobbyprojekt, ohne Gewähr.
 
 ## Was die App kann
 
-- Zeigt eine Liste, sortiert nach Kategorien (Einkaufsliste) oder Abschnitten (einfache Liste), Erledigtes am Ende.
+- Zeigt eine Liste, sortiert nach Kategorien (Einkaufsliste) oder Abschnitten (einfache Liste).
+- Erledigtes steht eingeklappt am Ende („Erledigt (n)“, mit der Mitte auf- und zuklappen), zuletzt Abgehaktes oben.
 - **Mitte** hakt einen Eintrag ab, nochmal drücken nimmt den Haken zurück.
 - **„+ Hinzufügen“** ganz oben: Eintrag diktieren, auch mehrere auf einmal („Milch, Brot und zwei Butter“). Nur auf Uhren mit Mikrofon.
 - **Mitte lang drücken** lädt neu. Sonst holt die App alle 30 Sekunden Änderungen anderer.
@@ -46,6 +47,7 @@ pebble logs --emulator basalt                  # Meldungen mitlesen
 | `src/pkjs/index.js` | Handy: Liste holen, an die Uhr schicken, Haken und Neues speichern, Puffer ohne Netz |
 | `src/pkjs/grund.js` | Diktiertes zerlegen, Mengen erkennen, Kategorie erraten (aus der Einkaufsroute übernommen) |
 | `src/pkjs/einstellungen.js` | Einstellungsseite: Teilen-Links merken, Liste für die Uhr wählen |
+| `test/handy-test.js` | Test für den Handy-Teil ohne Uhr und Datenbank: `node test/handy-test.js` |
 | `package.json` | Name, Kennung, unterstützte Uhren, Nachrichten-Schlüssel |
 | `resources/images/` | Symbol im Menü der Uhr: `menu_icon~bw.png` (schwarz-weiße Uhren), `menu_icon~color.png` (farbige) |
 | `store/` | Symbole für den Store (144 und 48 Pixel), aus dem Symbol der Einkaufsroute |

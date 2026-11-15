@@ -5,7 +5,8 @@
  *
  * Bedienung:
  *   Hoch/Runter      blättern
- *   Mitte            Eintrag abhaken (nochmal = Haken weg); auf „Hinzufügen“: diktieren
+ *   Mitte            Eintrag abhaken (nochmal = Haken weg); auf „Hinzufügen“: diktieren;
+ *                    auf „Erledigt (n)“: auf- und zuklappen (beim Start zu, wie in der App)
  *   Mitte lang       neu laden
  *
  * Oberste Zeile(n): „Hinzufügen“ (nur Uhren mit Mikrofon) und, wenn nichts auf der Liste steht, ein Hinweis.
@@ -50,6 +51,7 @@ typedef struct {
   char title[TEXT_LEN], info[INFO_LEN], hint[INFO_LEN];
   char secs[MAX_SECS][SEC_LEN];
   int nsecs;
+  int fold;  // Abschnitt zum Auf- und Zuklappen („Erledigt“), -1 = keiner
   Item *items;
   int n, cap;
 } ListData;
@@ -57,7 +59,7 @@ typedef struct {
 static Window *s_win;
 static MenuLayer *s_menu;
 static ListData s_cur, s_new;  // s_new füllt sich während der Übertragung, bei END wird getauscht
-static bool s_receiving, s_first = true;
+static bool s_receiving, s_first = true, s_fold_open;
 static int s_sec_start[MAX_SECS], s_sec_cnt[MAX_SECS];
 static char s_status[TEXT_LEN];
 static GFont s_font;
@@ -76,7 +78,17 @@ static int find_id(const ListData *l, const char *id) {
   for (int i = 0; i < l->n; i++) if (strcmp(l->items[i].id, id) == 0) return i;
   return -1;
 }
-static int top_rows(void) { return HAS_MIC + (s_cur.n == 0 ? 1 : 0); }
+// Oberste Zeilen: „Hinzufügen“ (mit Mikrofon) und ein Hinweis, wenn das Handy einen schickt (z. B. „Alles erledigt“)
+static int top_rows(void) { return HAS_MIC + (s_cur.info[0] ? 1 : 0); }
+
+// Aufklappbarer Abschnitt: Seine erste Zeile ist der Schalter „Erledigt (n)“, die Einträge folgen nur, wenn er offen ist.
+static bool is_fold(int sec) { return sec == s_cur.fold; }
+// Eintrag zu einer Zeile der Liste (Abschnitt ab 1); NULL = Schalter-Zeile
+static Item *item_at(const MenuIndex *idx) {
+  int sec = idx->section - 1;
+  if (is_fold(sec)) return idx->row == 0 ? NULL : &s_cur.items[s_sec_start[sec] + idx->row - 1];
+  return &s_cur.items[s_sec_start[sec] + idx->row];
+}
 
 // ---------- Nachrichten an das Handy (kleine Warteschlange, eine nach der anderen) ----------
 typedef struct { uint8_t cmd; bool done; char id[ID_LEN]; char text[200]; } Out;
@@ -122,19 +134,27 @@ static void set_status(const char *s) {
 
 // ---------- Neue Liste übernehmen ----------
 static MenuIndex index_of(int j) {
-  int sec = s_cur.items[j].sec;
-  return (MenuIndex) { .section = 1 + sec, .row = j - s_sec_start[sec] };
+  int sec = s_cur.items[j].sec, row = j - s_sec_start[sec];
+  if (is_fold(sec)) row = s_fold_open ? row + 1 : 0;  // zugeklappt: auf dem Schalter landen
+  return (MenuIndex) { .section = 1 + sec, .row = row };
 }
 
 static void commit(void) {
-  // Merken, wo man gerade ist: der markierte Eintrag, oder (wenn er inzwischen erledigt ist) der nächste offene darunter
+  // Merken, wo man gerade ist. Auf einem offenen Eintrag: derselbe Eintrag, oder (wenn er inzwischen erledigt ist)
+  // der nächste offene darunter. Im aufgeklappten „Erledigt“: derselbe Eintrag. Auf dem Schalter: der Schalter.
   MenuIndex sel = menu_layer_get_selected_index(s_menu);
   char want[ID_LEN] = "";
-  bool on_item = sel.section > 0 && s_cur.items && sel.section - 1 < s_cur.nsecs;
-  if (on_item) {
-    for (int i = s_sec_start[sel.section - 1] + sel.row; i < s_cur.n; i++) {
-      int j = find_id(&s_new, s_cur.items[i].id);
-      if (j >= 0 && !s_new.items[j].done) { strcpy(want, s_cur.items[i].id); break; }
+  bool in_list = sel.section > 0 && s_cur.items && sel.section - 1 < s_cur.nsecs;
+  Item *cur = in_list ? item_at(&sel) : NULL;
+  bool on_toggle = in_list && !cur;
+  if (cur) {
+    int j = find_id(&s_new, cur->id);
+    if (is_fold(cur->sec) && j >= 0 && s_new.items[j].done) strcpy(want, cur->id);
+    else {
+      for (int i = cur - s_cur.items; i < s_cur.n; i++) {
+        j = find_id(&s_new, s_cur.items[i].id);
+        if (j >= 0 && !s_new.items[j].done) { strcpy(want, s_cur.items[i].id); break; }
+      }
     }
   }
 
@@ -150,17 +170,24 @@ static void commit(void) {
     if (s_sec_cnt[sec]++ == 0) s_sec_start[sec] = i;
   }
   if (s_cur.nsecs == 0 && s_cur.n) s_cur.nsecs = 1;
+  if (s_cur.fold >= s_cur.nsecs) s_cur.fold = -1;
 
   menu_layer_reload_data(s_menu);
 
+  MenuIndex to = sel;
+  bool move = true;
   int j = want[0] ? find_id(&s_cur, want) : -1;
-  if (j < 0 && (on_item || s_first) && s_cur.n) {
-    // erster offener Eintrag (beim Start gleich auf der Liste statt auf „Hinzufügen“)
+  if (j >= 0) to = index_of(j);
+  else if (on_toggle && s_cur.fold >= 0) to = (MenuIndex) { 1 + s_cur.fold, 0 };
+  else if (in_list || s_first || sel.row >= top_rows()) {
+    // erster offener Eintrag (beim Start gleich auf der Liste statt auf „Hinzufügen“), sonst die oberste Zeile
     for (int i = 0; i < s_cur.n; i++) if (!s_cur.items[i].done) { j = i; break; }
-    if (j < 0 && on_item) j = 0;
-  }
-  if (j >= 0) menu_layer_set_selected_index(s_menu, index_of(j), MenuRowAlignCenter, false);
-  else if (on_item) menu_layer_set_selected_index(s_menu, (MenuIndex) { 0, 0 }, MenuRowAlignTop, false);
+    if (j >= 0) to = index_of(j);
+    else if (top_rows() > 0) to = (MenuIndex) { 0, 0 };
+    else if (s_cur.fold >= 0) to = (MenuIndex) { 1 + s_cur.fold, 0 };
+    else if (s_cur.n) to = index_of(0);
+  } else move = false;
+  if (move) menu_layer_set_selected_index(s_menu, to, MenuRowAlignCenter, false);
   if (s_cur.n) s_first = false;
 }
 
@@ -173,7 +200,7 @@ static void inbox_received(DictionaryIterator *it, void *ctx) {
       free(s_new.items);
       s_new.items = cnt ? malloc(cnt * sizeof(Item)) : NULL;
       s_new.cap = s_new.items ? cnt : 0;
-      s_new.n = 0; s_new.nsecs = 0;
+      s_new.n = 0; s_new.nsecs = 0; s_new.fold = -1;
       copy_str(s_new.title, TEXT_LEN, it, MESSAGE_KEY_Title);
       copy_str(s_new.info, INFO_LEN, it, MESSAGE_KEY_Info);
       copy_str(s_new.hint, INFO_LEN, it, MESSAGE_KEY_Hint);
@@ -185,6 +212,7 @@ static void inbox_received(DictionaryIterator *it, void *ctx) {
       if (!s_receiving || i < 0 || i >= MAX_SECS) break;
       copy_str(s_new.secs[i], SEC_LEN, it, MESSAGE_KEY_Name);
       if (i + 1 > s_new.nsecs) s_new.nsecs = i + 1;
+      if (get_int(it, MESSAGE_KEY_Done, 0)) s_new.fold = i;
       break;
     }
     case CMD_ITEM: {
@@ -229,10 +257,15 @@ static void start_dictation(void) {
 
 // ---------- Liste (MenuLayer) ----------
 static uint16_t num_sections(MenuLayer *m, void *ctx) { return 1 + s_cur.nsecs; }
-static uint16_t num_rows(MenuLayer *m, uint16_t sec, void *ctx) { return sec == 0 ? top_rows() : s_sec_cnt[sec - 1]; }
+static uint16_t num_rows(MenuLayer *m, uint16_t sec, void *ctx) {
+  if (sec == 0) return top_rows();
+  if (is_fold(sec - 1)) return 1 + (s_fold_open ? s_sec_cnt[sec - 1] : 0);
+  return s_sec_cnt[sec - 1];
+}
 
 static int16_t header_height(MenuLayer *m, uint16_t sec, void *ctx) {
-  if (sec == 0 || s_cur.secs[sec - 1][0]) return MENU_CELL_BASIC_HEADER_HEIGHT;
+  if (sec == 0) return MENU_CELL_BASIC_HEADER_HEIGHT;
+  if (s_cur.secs[sec - 1][0] && !is_fold(sec - 1)) return MENU_CELL_BASIC_HEADER_HEIGHT;  // der Schalter ist selbst die Überschrift
   return 0;
 }
 static void draw_header(GContext *ctx, const Layer *cell, uint16_t sec, void *data) {
@@ -246,7 +279,8 @@ static int text_width(void) {
 }
 static int16_t cell_height(MenuLayer *m, MenuIndex *idx, void *ctx) {
   if (idx->section == 0) return 44;
-  Item *it = &s_cur.items[s_sec_start[idx->section - 1] + idx->row];
+  Item *it = item_at(idx);
+  if (!it) return 36;
   GSize sz = graphics_text_layout_get_content_size(it->name, s_font, GRect(0, 0, text_width(), 200),
                                                    GTextOverflowModeWordWrap, GTextAlignmentLeft);
   return sz.h > 30 ? 58 : 34;  // höchstens zwei Zeilen
@@ -283,8 +317,28 @@ static void draw_item(GContext *ctx, const Layer *cell, const Item *it) {
   graphics_draw_text(ctx, it->name, s_font, tr, GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
 }
 
+// Schalter-Zeile „Erledigt (n)“ mit kleinem Dreieck: zu = zeigt nach rechts, offen = nach unten
+static void draw_fold(GContext *ctx, const Layer *cell) {
+  GRect b = layer_get_bounds(cell);
+  GColor fg = menu_cell_layer_is_highlighted(cell) ? GColorWhite : GColorBlack;
+  int x = MARGIN_L + 2, cy = b.size.h / 2;
+  graphics_context_set_stroke_color(ctx, fg);
+  for (int d = 0; d < 5; d++) {
+    if (s_fold_open) graphics_draw_line(ctx, GPoint(x - 1 + d, cy - 2 + d), GPoint(x + 9 - d, cy - 2 + d));
+    else graphics_draw_line(ctx, GPoint(x + 2 + d, cy - 5 + d), GPoint(x + 2 + d, cy + 5 - d));
+  }
+  int tx = MARGIN_L + BOX + 6;
+  graphics_context_set_text_color(ctx, fg);
+  graphics_draw_text(ctx, s_cur.secs[s_cur.fold], fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD),
+                     GRect(tx, cy - 14, b.size.w - tx - MARGIN_R, 24), GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
+}
+
 static void draw_row(GContext *ctx, const Layer *cell, MenuIndex *idx, void *data) {
-  if (idx->section > 0) { draw_item(ctx, cell, &s_cur.items[s_sec_start[idx->section - 1] + idx->row]); return; }
+  if (idx->section > 0) {
+    Item *it = item_at(idx);
+    if (it) draw_item(ctx, cell, it); else draw_fold(ctx, cell);
+    return;
+  }
   if (HAS_MIC && idx->row == 0) menu_cell_basic_draw(ctx, cell, "+ Hinzufügen", "Diktieren", NULL);
   else menu_cell_basic_draw(ctx, cell, s_cur.info[0] ? s_cur.info : "Lade …", s_cur.hint[0] ? s_cur.hint : NULL, NULL);
 }
@@ -302,7 +356,12 @@ static void select_click(MenuLayer *m, MenuIndex *idx, void *ctx) {
     reload();
     return;
   }
-  Item *it = &s_cur.items[s_sec_start[idx->section - 1] + idx->row];
+  Item *it = item_at(idx);
+  if (!it) {  // Schalter: „Erledigt“ auf- oder zuklappen
+    s_fold_open = !s_fold_open;
+    menu_layer_reload_data(s_menu);
+    return;
+  }
   it->done = !it->done;
   if (it->done) vibes_short_pulse();
   send_cmd(CMD_CHECK, it->id, it->done, NULL);
@@ -336,6 +395,7 @@ static void init(void) {
   s_font = fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD);
   strcpy(s_cur.title, "Einkaufsroute");
   strcpy(s_cur.info, "Lade …");
+  s_cur.fold = s_new.fold = -1;
 
   s_win = window_create();
   window_set_window_handlers(s_win, (WindowHandlers) { .load = win_load, .unload = win_unload });

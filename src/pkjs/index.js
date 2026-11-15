@@ -10,10 +10,11 @@
      cache:KEY  zuletzt geladener Stand je Liste
      checks     { KEY: { eintragId: true/false } }  Haken, noch nicht gespeichert
      adds       [{ k: KEY, items }]  neue Einträge, noch nicht gespeichert
+     done:KEY   { eintragId: Zeitpunkt }  wann etwas abgehakt wurde (für „zuletzt abgehakt oben“, siehe trackDone)
    So geht Abhaken auch ohne Netz, es wird später nachgeholt (auch für eine Liste, die gerade nicht auf der Uhr ist).
 
    Nachrichten (Schlüssel siehe package.json, messageKeys), Feld Cmd:
-     Handy -> Uhr: 1 BEGIN {Count, Title, Info, Hint}, 2 SEC {Idx, Name}, 3 ITEM {Idx, Id, Name, Sec, Done}, 4 END,
+     Handy -> Uhr: 1 BEGIN {Count, Title, Info, Hint}, 2 SEC {Idx, Name, Done: 1 = zum Aufklappen („Erledigt“)}, 3 ITEM {Idx, Id, Name, Sec, Done}, 4 END,
                    5 STATUS {Status}  (Kopfzeile, z. B. „Offline“, leer = Listenname)
      Uhr -> Handy: 10 LOAD, 11 CHECK {Id, Done}, 12 ADD {Text}  */
 
@@ -52,6 +53,7 @@ var S = {
   gone: false, offline: false, busy: false, again: false, status: null, note: '', sent: ''
 };
 S.list = S.key ? lsGet('cache:' + S.key, null) : null;
+S.doneAt = S.key ? lsGet('done:' + S.key, {}) : {};
 function saveQueues() { lsSet('checks', S.pending); lsSet('adds', S.addq); }
 function saveLists() { lsSet('lists', S.lists); lsSet('active', S.key); }
 function entry(key) { for (var i = 0; i < S.lists.length; i++) if (S.lists[i].key === key) return S.lists[i]; return null; }
@@ -116,6 +118,21 @@ function flush(done) {
   next();
 }
 
+// Wann wurde was abgehakt? Die Datenbank merkt sich das nicht, deshalb hier am Handy:
+// von der Uhr abgehakt = sofort (onCheck); woanders abgehakt = sobald es hier auffällt (war vorher offen, ist jetzt erledigt).
+// Was schon beim ersten Laden erledigt war, hat keinen Zeitpunkt und steht unter den bekannten.
+function trackDone(old, d) {
+  var was = {}, seen = {}, now = Date.now(), changed = false, mine = S.pending[S.key] || {};
+  if (old) old.items.forEach(function (i) { was[i.id] = !!i.done; });
+  d.items.forEach(function (i) {
+    seen[i.id] = true;
+    if (i.done) { if (!S.doneAt[i.id] && was[i.id] === false) { S.doneAt[i.id] = now; changed = true; } }
+    else if (S.doneAt[i.id] && !mine[i.id]) { delete S.doneAt[i.id]; changed = true; }
+  });
+  Object.keys(S.doneAt).forEach(function (id) { if (!seen[id]) { delete S.doneAt[id]; changed = true; } });
+  if (changed) lsSet('done:' + S.key, S.doneAt);
+}
+
 function refresh() {
   if (!S.key) { pushView(); return; }
   if (S.busy) { S.again = true; return; }
@@ -129,6 +146,7 @@ function refresh() {
       if (key !== S.key) { refresh(); return; }  // inzwischen wurde eine andere Liste gewählt
       S.offline = false;
       S.gone = !d;
+      if (d) trackDone(S.list, d);
       S.list = d || null;
       setStatus(S.note); S.note = '';
       pushView(); again();
@@ -179,7 +197,9 @@ function view() {
   G.setCats(l.cats);
   var all = currentItems().sort(G.byOrder);
   var shown = all.filter(function (i) { return keep || !i.done; });
-  var done = keep ? [] : all.filter(function (i) { return i.done; }).slice(0, MAX_DONE);
+  // Erledigtes: zuletzt abgehakt oben; ohne bekannten Zeitpunkt darunter, das Neuere zuerst
+  var at = function (i) { return S.doneAt[i.id] || 0; };
+  var done = keep ? [] : all.filter(function (i) { return i.done; }).sort(function (a, b) { return at(b) - at(a) || G.byOrder(b, a); });
   var groups = []; // [{ name, items }]
 
   if (simple) {
@@ -198,18 +218,20 @@ function view() {
     order.sort(function (a, b) { return G.catIndex(a) - G.catIndex(b); });
     order.forEach(function (c) { groups.push({ name: G.catName(c), items: byCat[c] }); });
   }
-  if (done.length) groups.push({ name: 'Erledigt', items: done });
+  if (done.length) groups.push({ name: 'Erledigt (' + done.length + ')', items: done.slice(0, MAX_DONE), fold: true });
 
-  var max = watchPlatform() === 'aplite' ? 60 : 150, out = { title: l.name || 'Liste', info: '', hint: '', secs: [], items: [] };
+  var max = watchPlatform() === 'aplite' ? 60 : 150, out = { title: l.name || 'Liste', info: '', hint: '', secs: [], items: [], fold: -1 };
   groups.forEach(function (g) {
     if (!g.items.length || out.items.length >= max) return;
     var sec = out.secs.length;
+    if (g.fold) out.fold = sec;
     out.secs.push(fit(g.name, 27));
     g.items.slice(0, max - out.items.length).forEach(function (i) {
       out.items.push({ id: i.id, name: fit((i.qty ? i.qty + ' ' : '') + i.name, 63), sec: sec, done: !!i.done });
     });
   });
-  if (!out.items.length) { out.info = all.length ? 'Alles erledigt' : 'Die Liste ist leer'; out.hint = 'Lang drücken: neu laden'; }
+  // nichts Offenes mehr: Hinweis-Zeile oben (Erledigtes steht eingeklappt darunter)
+  if (!out.items.some(function (i) { return i.sec !== out.fold; })) { out.info = all.length ? 'Alles erledigt' : 'Die Liste ist leer'; out.hint = 'Lang drücken: neu laden'; }
   return out;
 }
 
@@ -235,7 +257,7 @@ function pushView() {
   // Noch nicht verschickte Teile einer älteren Liste verwerfen (die gerade unterwegs ist, bleibt)
   queue = queue.filter(function (m, n) { return (inFlight && n === 0) || m.Cmd === CMD.STATUS; });
   send({ Cmd: CMD.BEGIN, Count: v.items.length, Title: fit(v.title, 31), Info: fit(v.info, 39), Hint: fit(v.hint, 39) });
-  v.secs.forEach(function (name, n) { send({ Cmd: CMD.SEC, Idx: n, Name: name }); });
+  v.secs.forEach(function (name, n) { send({ Cmd: CMD.SEC, Idx: n, Name: name, Done: n === v.fold ? 1 : 0 }); });
   v.items.forEach(function (i, n) { send({ Cmd: CMD.ITEM, Idx: n, Id: i.id, Name: i.name, Sec: i.sec, Done: i.done ? 1 : 0 }); });
   send({ Cmd: CMD.END });
 }
@@ -256,6 +278,8 @@ function onCheck(id, done) {
   if (!id || !S.key) return;
   if (!S.pending[S.key]) S.pending[S.key] = {};
   S.pending[S.key][id] = done;
+  if (done) S.doneAt[id] = Date.now(); else delete S.doneAt[id];
+  lsSet('done:' + S.key, S.doneAt);
   saveQueues();
   clearTimeout(checkTimer);
   checkTimer = setTimeout(refresh, CHECK_DELAY);
@@ -294,6 +318,7 @@ Pebble.addEventListener('appmessage', function (e) {
 function setActive(key) {
   S.key = key;
   S.list = key ? lsGet('cache:' + key, null) : null;
+  S.doneAt = key ? lsGet('done:' + key, {}) : {};
   var e = entry(key);
   S.gone = !!(e && e.gone); S.offline = false; S.note = '';
   saveLists();
@@ -326,7 +351,7 @@ Pebble.addEventListener('webviewclosed', function (e) {
   r.lists.forEach(function (x, i) { take(x && x.link, i === r.active); });
   take(r.add, true);  // neu eingefügt = gleich auf die Uhr
   if (!seen[want]) want = lists.length ? lists[0].key : '';
-  S.lists.forEach(function (l) { if (!seen[l.key]) lsDel('cache:' + l.key); });  // entfernte Listen vergessen
+  S.lists.forEach(function (l) { if (!seen[l.key]) { lsDel('cache:' + l.key); lsDel('done:' + l.key); } });  // entfernte Listen vergessen
   S.lists = lists;
   if (want !== S.key) setActive(want); else saveLists();
   fetchNames();

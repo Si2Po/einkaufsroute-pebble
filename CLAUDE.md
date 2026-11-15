@@ -9,13 +9,14 @@ Pebble-App zur Einkaufsroute (PWA im Nachbarordner `../einkaufsroute`). Zeigt ei
 - Datenbank: nur die Gast-Funktionen der Einkaufsroute (`guest_get`, `guest_check`, `guest_add`, siehe dort `supabase/schritte/gast.sql` und `gast.js`). Kein Konto, kein Abgleich wie in der PWA. Ändern sich diese Funktionen dort, hier nachziehen.
 - `src/pkjs/grund.js` ist eine Abschrift der Hilfsfunktionen aus `../einkaufsroute/js/grund.js` (`splitSpoken`, `parseEntry`, `dupKey`, `keywordGuess`). Gleich halten.
 - Mehrere Listen: Das Handy merkt sich mehrere Teilen-Links (`lists`), einer ist auf der Uhr (`active`). Gewählt wird nur auf der Einstellungsseite, die Uhr kennt immer nur eine Liste. Zwischenspeicher und noch nicht gespeicherte Haken/Einträge laufen je Liste (Aufbau im Kopfkommentar von `index.js`). Das Skript der Einstellungsseite steht als fester Text in `PAGE_JS`.
+- „Erledigt“: Das Handy schickt den Abschnitt mit `Done: 1` (höchstens 20 Einträge, Name „Erledigt (n)“), die Uhr zeigt ihn als Schalter-Zeile und klappt ihn erst auf Knopfdruck auf (`s_cur.fold`, `s_fold_open`, `item_at()`). Reihenfolge „zuletzt abgehakt oben“: Die Datenbank kennt keinen Zeitpunkt, das Handy merkt ihn sich selbst (`done:KEY`, `trackDone()`).
 - Nachrichten Uhr ↔ Handy: Aufbau im Kopfkommentar von `src/pkjs/index.js`. Neue Schlüssel in `package.json` (`messageKeys`) eintragen. Das Handy schickt die Liste fertig sortiert in Abschnitten; die Uhr sortiert nichts.
 - Speicher der Uhr ist knapp (Classic: 24 KB für alles). Grenzen stehen oben in `main.c` (`MAX_ITEMS`, Längen) und passend in `index.js` (`fit(…)`, `max`).
 - Uhren: aplite (Classic/Steel, schwarz-weiß, kein Mikrofon), basalt (Time), chalk (Round), diorite (Pebble 2), emery (Time 2), flint (Pebble 2 Duo), gabbro (Round 2). Unterschiede über `PBL_IF_…`-Makros und `PBL_MICROPHONE`.
 
 ## Testen
 - `pebble build`, dann `pebble install --emulator basalt` (auch die anderen Uhren durchprobieren), Einstellungen: `pebble emu-app-config`.
-- Der Handy-Teil lässt sich ohne Uhr mit nachgebauter `Pebble`/`XMLHttpRequest`/`localStorage` in Node prüfen.
+- Handy-Teil ohne Uhr und Datenbank: `node test/handy-test.js` (nachgebaute `Pebble`/`XMLHttpRequest`/`localStorage` und Einstellungsseite, feste Prüfungen). Nach jeder Änderung in `src/pkjs/` laufen lassen und bei neuen Funktionen ergänzen.
 
 ## Beim Ändern beachten
 - Version in `package.json` erhöhen, bevor eine neue `.pbw` in den Store geht.
