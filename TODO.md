@@ -1,6 +1,6 @@
 # Offene Punkte
 
-Stand 15.11.2026: Läuft im Emulator auf allen sieben Uhren (aplite, basalt, chalk, diorite, emery, flint, gabbro): Liste ansehen, abhaken, Erledigt aufklappen. Diktieren nur im Emulator (basalt) probiert. Mehrere Listen merken ist eingebaut, aber erst nachgestellt getestet.
+Stand 15.11.2026: Deutsch und Englisch (1.4.0, nach Sprache der Uhr, im Emulator auf Englisch geprüft). Läuft im Emulator auf allen sieben Uhren (aplite, basalt, chalk, diorite, emery, flint, gabbro): Liste ansehen, abhaken, Erledigt aufklappen. Diktieren nur im Emulator (basalt) probiert. Mehrere Listen merken ist eingebaut, aber erst nachgestellt getestet.
 
 ## Als Nächstes
 - [ ] Auf einer echten Uhr testen (`pebble install --phone <IP>`, Entwicklerverbindung in der Pebble-App einschalten): Mikrofon, Vibration beim Abhaken, Verhalten ohne Netz im Laden.
@@ -18,4 +18,3 @@ Stand 15.11.2026: Läuft im Emulator auf allen sieben Uhren (aplite, basalt, cha
 ## Ideen
 - Liste direkt auf der Uhr wechseln (bisher: mehrere Listen merken, Auswahl in den Einstellungen am Handy).
 - Reihenfolge nach dem Laufweg eines Geschäfts statt nur nach Kategorien (bräuchte eine Erweiterung von `guest_get` in der Datenbank der Einkaufsroute).
-- Texte auf Englisch für den Store.

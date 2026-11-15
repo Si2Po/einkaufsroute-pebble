@@ -70,6 +70,12 @@ static int s_sec_start[MAX_SECS], s_sec_cnt[MAX_SECS];
 static char s_status[TEXT_LEN];
 static GFont s_font;
 
+// Texte auf der Uhr: Deutsch, wenn die Uhr auf Deutsch steht, sonst Englisch (alle anderen Texte schickt das Handy fertig übersetzt)
+typedef struct { const char *add, *dictate, *loading, *saving, *heard_none, *dict_fail, *no_mic; } Texts;
+static const Texts TXT_DE = { "+ Hinzufügen", "Diktieren", "Lade …", "Speichere …", "Nichts gehört", "Diktieren geht nicht", "Kein Mikrofon" };
+static const Texts TXT_EN = { "+ Add", "Dictate", "Loading …", "Saving …", "Nothing heard", "Dictation failed", "No microphone" };
+static const Texts *s_txt = &TXT_DE;
+
 // ---------- Hilfen ----------
 static void copy_str(char *dst, size_t n, DictionaryIterator *it, uint32_t key) {
   Tuple *t = dict_find(it, key);
@@ -249,15 +255,15 @@ static void inbox_received(DictionaryIterator *it, void *ctx) {
 #if HAS_MIC
 static DictationSession *s_dict;
 static void dict_done(DictationSession *s, DictationSessionStatus st, char *text, void *ctx) {
-  if (st == DictationSessionStatusSuccess && text && text[0]) { send_cmd(CMD_ADD, NULL, false, text); set_status("Speichere …"); }
-  else if (st == DictationSessionStatusFailureNoSpeechDetected) set_status("Nichts gehört");
+  if (st == DictationSessionStatusSuccess && text && text[0]) { send_cmd(CMD_ADD, NULL, false, text); set_status(s_txt->saving); }
+  else if (st == DictationSessionStatusFailureNoSpeechDetected) set_status(s_txt->heard_none);
   else if (st == DictationSessionStatusFailureConnectivityError || st == DictationSessionStatusFailureDisabled ||
-           st == DictationSessionStatusFailureInternalError || st == DictationSessionStatusFailureRecognizerError) set_status("Diktieren geht nicht");
+           st == DictationSessionStatusFailureInternalError || st == DictationSessionStatusFailureRecognizerError) set_status(s_txt->dict_fail);
   // abgelehnt oder abgebrochen: nichts tun
 }
 static void start_dictation(void) {
   if (!s_dict) s_dict = dictation_session_create(200, dict_done, NULL);
-  if (!s_dict) { set_status("Kein Mikrofon"); return; }
+  if (!s_dict) { set_status(s_txt->no_mic); return; }
   dictation_session_enable_confirmation(s_dict, true);
   dictation_session_start(s_dict);
 }
@@ -355,8 +361,8 @@ static void draw_row(GContext *ctx, const Layer *cell, MenuIndex *idx, void *dat
     if (it) draw_item(ctx, cell, it); else draw_fold(ctx, cell);
     return;
   }
-  if (HAS_MIC && idx->row == 0) menu_cell_basic_draw(ctx, cell, "+ Hinzufügen", "Diktieren", NULL);
-  else menu_cell_basic_draw(ctx, cell, s_cur.info[0] ? s_cur.info : "Lade …", s_cur.hint[0] ? s_cur.hint : NULL, NULL);
+  if (HAS_MIC && idx->row == 0) menu_cell_basic_draw(ctx, cell, s_txt->add, s_txt->dictate, NULL);
+  else menu_cell_basic_draw(ctx, cell, s_cur.info[0] ? s_cur.info : s_txt->loading, s_cur.hint[0] ? s_cur.hint : NULL, NULL);
 }
 
 static void reload(void) {
@@ -409,8 +415,9 @@ static void win_unload(Window *w) { menu_layer_destroy(s_menu); }
 
 static void init(void) {
   s_font = fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD);
+  if (strncmp(i18n_get_system_locale(), "de", 2) != 0) s_txt = &TXT_EN;
   strcpy(s_cur.title, "Einkaufsroute");
-  strcpy(s_cur.info, "Lade …");
+  strncpy(s_cur.info, s_txt->loading, INFO_LEN - 1);
   s_cur.fold = s_new.fold = -1;
 
   s_win = window_create();

@@ -20,6 +20,7 @@
 
 var G = require('./grund');
 var E = require('./einstellungen');
+var L = require('./sprache'), T = L.T;  // Deutsch oder Englisch nach der Sprache der Uhr (sprache.js)
 
 // Datenbank der Einkaufsroute (wie config.js der App). Der öffentliche Publishable-Key darf im Code stehen.
 var EK = { url: 'https://hshlepbjrqqfpvjcghmy.supabase.co', key: 'sb_publishable_yxlkJ_Na6A0s-3guPHAUYQ_j2y4JMpO' };
@@ -62,7 +63,7 @@ function entry(key) { for (var i = 0; i < S.lists.length; i++) if (S.lists[i].ke
 function noteList(key, d) {
   var e = entry(key);
   if (!e) return;
-  var name = d ? d.name || 'Liste' : e.name, gone = !d;
+  var name = d ? d.name || T('Liste') : e.name, gone = !d;
   if (e.name === name && !!e.gone === gone) return;
   e.name = name; e.gone = gone;
   saveLists();
@@ -139,7 +140,7 @@ function refresh() {
       S.busy = false;
       if (key !== S.key) { refresh(); return; }
       S.offline = true;
-      setStatus('Offline');
+      setStatus(T('Offline'));
       pushView(); again();
     });
   });
@@ -176,9 +177,9 @@ function currentItems() {
 // Aufbau wie in der Gast-Ansicht (gast.js, body()): Einkaufsliste nach Kategorien der Gruppe, einfache Liste nach
 // Abschnitten und eigener Reihenfolge, Erledigtes ans Ende.
 function view() {
-  if (!S.key) return { title: 'Einkaufsroute', info: 'Keine Liste', hint: 'Link am Handy eintragen', secs: [], items: [] };
-  if (S.gone) return { title: 'Einkaufsroute', info: 'Link gilt nicht mehr', hint: 'Neuen Link eintragen', secs: [], items: [] };
-  if (!S.list) return { title: 'Einkaufsroute', info: S.offline ? 'Keine Verbindung' : 'Lade …', hint: S.offline ? 'Lang drücken: nochmal' : '', secs: [], items: [] };
+  if (!S.key) return { title: 'Einkaufsroute', info: T('Keine Liste'), hint: T('Link am Handy eintragen'), secs: [], items: [] };
+  if (S.gone) return { title: 'Einkaufsroute', info: T('Link gilt nicht mehr'), hint: T('Neuen Link eintragen'), secs: [], items: [] };
+  if (!S.list) return { title: 'Einkaufsroute', info: T(S.offline ? 'Keine Verbindung' : 'Lade …'), hint: S.offline ? T('Lang drücken: nochmal') : '', secs: [], items: [] };
 
   var l = S.list, simple = l.type === 'simple', keep = simple && l.keepDone;
   G.setCats(l.cats);
@@ -204,9 +205,9 @@ function view() {
     order.sort(function (a, b) { return G.catIndex(a) - G.catIndex(b); });
     order.forEach(function (c) { groups.push({ name: G.catName(c), items: byCat[c] }); });
   }
-  if (done.length) groups.push({ name: 'Erledigt (' + done.length + ')', items: done.slice(0, MAX_DONE), fold: true });
+  if (done.length) groups.push({ name: T('Erledigt ({n})', { n: done.length }), items: done.slice(0, MAX_DONE), fold: true });
 
-  var max = watchPlatform() === 'aplite' ? 60 : 150, out = { title: l.name || 'Liste', info: '', hint: '', secs: [], items: [], fold: -1 };
+  var max = watchPlatform() === 'aplite' ? 60 : 150, out = { title: l.name || T('Liste'), info: '', hint: '', secs: [], items: [], fold: -1 };
   groups.forEach(function (g) {
     if (!g.items.length || out.items.length >= max) return;
     var sec = out.secs.length;
@@ -217,7 +218,7 @@ function view() {
     });
   });
   // nichts Offenes mehr: Hinweis-Zeile oben (Erledigtes steht eingeklappt darunter)
-  if (!out.items.some(function (i) { return i.sec !== out.fold; })) { out.info = all.length ? 'Alles erledigt' : 'Die Liste ist leer'; out.hint = 'Lang drücken: neu laden'; }
+  if (!out.items.some(function (i) { return i.sec !== out.fold; })) { out.info = T(all.length ? 'Alles erledigt' : 'Die Liste ist leer'); out.hint = T('Lang drücken: neu laden'); }
   return out;
 }
 
@@ -255,7 +256,7 @@ function setStatus(s) {
   S.status = s;
   send({ Cmd: CMD.STATUS, Status: fit(s, 31) });
   clearTimeout(noteTimer);
-  if (s && s !== 'Offline') noteTimer = setTimeout(function () { setStatus(S.offline ? 'Offline' : ''); }, 4000);
+  if (s && s !== T('Offline')) noteTimer = setTimeout(function () { setStatus(S.offline ? T('Offline') : ''); }, 4000);
 }
 
 // ---------- Was die Uhr schickt ----------
@@ -271,7 +272,7 @@ function onCheck(id, done) {
 }
 
 function onAdd(text) {
-  if (!S.key) { setStatus('Erst Link eintragen'); return; }
+  if (!S.key) { setStatus(T('Erst Link eintragen')); return; }
   var l = S.list, simple = !!(l && l.type === 'simple');
   if (l) G.setCats(l.cats);
   var have = {};
@@ -281,19 +282,19 @@ function onAdd(text) {
     .filter(function (p) { var k = p.name && G.dupKey(p.name); if (!k || have[k]) return false; have[k] = true; return true; })
     .slice(0, 30)
     .map(function (p, n) { return { id: G.uid() + G.uid(), name: p.name, qty: p.qty, cat: simple ? '' : G.keywordGuess(p.name), ts: now + n }; });
-  if (!items.length) { setStatus('Steht schon drauf'); return; }
+  if (!items.length) { setStatus(T('Steht schon drauf')); return; }
   // ts nur für die Anzeige hier; der Server setzt seinen eigenen Zeitstempel
   S.addq.push({ k: S.key, items: items });
   saveQueues();
-  S.note = items.length === 1 ? items[0].name + ' dazu' : items.length + ' Einträge dazu';
-  setStatus('Speichere …');
+  S.note = items.length === 1 ? T('{name} dazu', { name: items[0].name }) : T('{n} Einträge dazu', { n: items.length });
+  setStatus(T('Speichere …'));
   pushView();
   refresh();
 }
 
 Pebble.addEventListener('appmessage', function (e) {
   var p = e.payload || {};
-  if (p.Cmd === CMD.LOAD) { S.sent = ''; setStatus('Lade …'); S.note = ''; refresh(); }
+  if (p.Cmd === CMD.LOAD) { S.sent = ''; setStatus(T('Lade …')); S.note = ''; refresh(); }
   else if (p.Cmd === CMD.CHECK) onCheck(p.Id, !!p.Done);
   else if (p.Cmd === CMD.ADD) onAdd(p.Text);
 });
@@ -344,6 +345,7 @@ Pebble.addEventListener('webviewclosed', function (e) {
 
 // ---------- Start ----------
 Pebble.addEventListener('ready', function () {
+  G.setLang(L.detect());  // Sprache der Uhr: Texte, Standard-Kategorien, gesprochene Eingabe
   pushView();  // sofort die zuletzt bekannte Liste zeigen, dann frisch holen
   refresh();
   setInterval(refresh, POLL);

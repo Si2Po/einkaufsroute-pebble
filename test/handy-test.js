@@ -10,14 +10,14 @@ var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); 
 function mk(name, items) { return { name: name, type: null, secs: [], keepDone: false, cats: [], items: items }; }
 function it(id, name, cat, done, ts) { return { id: id, name: name, qty: '', cat: cat, done: !!done, ts: ts }; }
 
-// Frische Umgebung: dbs = { SCHLÜSSEL: Liste }, storage = Anfangsinhalt von localStorage
-function start(dbs, storage) {
+// Frische Umgebung: dbs = { SCHLÜSSEL: Liste }, storage = Anfangsinhalt von localStorage, language = Sprache der Uhr (fehlt = keine Angabe)
+function start(dbs, storage, language) {
   var T = { listeners: {}, sent: [], online: true, dbs: dbs, url: '', oldDb: false };  // oldDb: Datenbank ohne abgehakt_zeit.sql
   global.localStorage = { d: storage || {}, getItem: function (k) { return this.d[k] || null; }, setItem: function (k, v) { this.d[k] = v; }, removeItem: function (k) { delete this.d[k]; } };
   global.Pebble = {
     addEventListener: function (n, f) { T.listeners[n] = f; },
     sendAppMessage: function (m, done) { T.sent.push(m); setTimeout(done, 0); },
-    getActiveWatchInfo: function () { return { platform: 'basalt' }; },
+    getActiveWatchInfo: function () { return { platform: 'basalt', language: language || '' }; },
     openURL: function (u) { T.url = u; }
   };
   global.XMLHttpRequest = function () {};
@@ -148,6 +148,22 @@ function start(dbs, storage) {
   ok(Object.keys(localStorage.d).sort().join(' ') === 'active adds cache:K3 cache:KEY checks lists', 'entfernte Listen werden vergessen');
   rows = T.settings(function (p) { p.remove(0); p.remove(0); }); await wait(50);
   ok(T.watch().info === 'Keine Liste' && T.settings().join('') === 'Noch keine Liste gespeichert.', 'alle entfernt: Uhr und Einstellungen leer');
+
+  console.log('Englisch (Uhr auf Englisch)');
+  T = start({ KEY: mk('Groceries', [it('e1', 'Milk', 'milch', false, 1), it('e2', 'Apples', 'obst', true, 2)]) }, {}, 'en_US');
+  await wait(40);
+  ok(T.watch().info === 'No list', 'ohne Link: „No list“');
+  rows = T.settings(); await wait(20);
+  ok(rows.join('') === 'No list saved yet.' && /lang="en"/.test(decodeURIComponent(T.url)) && decodeURIComponent(T.url).indexOf('Which list should be on the watch?') > 0, 'Einstellungsseite auf Englisch');
+  T.settings(function (p) { p.add('KEY'); }); await wait(80);
+  ok(T.text() === 'Groceries | Dairy & Eggs: ☐ Milk | ▸ Done (1): ☑ Apples', 'Liste mit englischen Standard-Kategorien, „Done (1)“');
+  T.say('I need bread, two bananas and some milk'); await wait(120);
+  ok(T.dbs.KEY.items.length === 4 && T.text().indexOf('Bread & Bakery: ☐ Bread') > 0 && T.text().indexOf('Fruit & Vegetables: ☐ Bananas') > 0, 'englisch diktiert: zerlegt und eingeordnet, Milch nicht doppelt');
+  T.check('e1', true); T.check('x', true); await wait(2700);
+  ok(T.text().indexOf('▸ Done (2)') > 0, 'abgehakt: Done (2)');
+  T = start({ KEY: mk('Liste', []) }, {}, 'de_DE');
+  T.settings(function (p) { p.add('KEY'); }); await wait(80);
+  ok(T.watch().info === 'Die Liste ist leer', 'Uhr auf Deutsch: deutsche Texte');
 
   console.log(fails ? '\n' + fails + ' Abweichung(en)' : '\nAlles in Ordnung');
   process.exit(fails ? 1 : 0);
