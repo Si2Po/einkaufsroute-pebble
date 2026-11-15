@@ -4,6 +4,7 @@ Pebble-App zur Einkaufsroute (PWA im Nachbarordner `../einkaufsroute`). Zeigt ei
 
 ## Technik
 - Pebble-SDK-Projekt: `src/c/main.c` (Uhr, C), `src/pkjs/` (Handy, PebbleKit JS), `package.json` (Kennung, Uhren, `messageKeys`), `wscript` (Standard, nicht anfassen).
+- Rechte: `usesPermissions` in `package.json` erlaubt dem Handy-Teil nur die Adresse der Datenbank (`Internet` mit `domains`). Neue Adressen in `src/pkjs/` dort ergänzen, sonst blockt die Pebble-App die Anfrage. Diktieren (`dictation_session_…`) braucht kein eigenes Recht.
 - **Keine Zusatzpakete** (kein Clay, kein npm): Die Einstellungsseite ist eine data:-Adresse aus `src/pkjs/einstellungen.js`.
 - `src/pkjs/` in **altem JavaScript** schreiben (`var`, `function`, keine Pfeile, kein `let/const`, keine Template-Texte, kein `Map/Set`), die Pebble-App am Handy kann nicht überall mehr.
 - Datenbank: nur die Gast-Funktionen der Einkaufsroute (`guest_get`, `guest_check`, `guest_add`, siehe dort `supabase/schritte/gast.sql` und `gast.js`). Kein Konto, kein Abgleich wie in der PWA. Ändern sich diese Funktionen dort, hier nachziehen.

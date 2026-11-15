@@ -53,7 +53,7 @@ pebble logs --emulator basalt                  # Meldungen mitlesen
 | `resources/images/` | Symbol im Menü der Uhr: `menu_icon~bw.png` (schwarz-weiße Uhren), `menu_icon~color.png` (farbige) |
 | `store/` | Symbole für den Store (144 und 48 Pixel), aus dem Symbol der Einkaufsroute |
 
-Wer die Einkaufsroute mit eigener Datenbank betreibt, trägt Adresse und öffentlichen Schlüssel oben in `src/pkjs/index.js` ein (`EK`).
+Wer die Einkaufsroute mit eigener Datenbank betreibt, trägt Adresse und öffentlichen Schlüssel oben in `src/pkjs/index.js` ein (`EK`) und die Adresse zusätzlich in `package.json` unter `usesPermissions` (nur dorthin darf die App ins Internet).
 
 ## Datenschutz
 
