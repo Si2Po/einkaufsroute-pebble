@@ -7,7 +7,8 @@ Hobbyprojekt, ohne Gewähr.
 ## Was die App kann
 
 - Zeigt eine Liste, sortiert nach Kategorien (Einkaufsliste) oder Abschnitten (einfache Liste).
-- Erledigtes steht eingeklappt am Ende („Erledigt (n)“, mit der Mitte auf- und zuklappen), zuletzt Abgehaktes oben.
+- Erledigtes steht eingeklappt am Ende („Erledigt (n)“, mit der Mitte auf- und zuklappen), zuletzt Abgehaktes oben, wie in der App.
+- Was auf der Uhr abgehakt wird, zählt in der Einkaufsroute für die Vorschläge („Vielleicht fällig“) mit.
 - **Mitte** hakt einen Eintrag ab, nochmal drücken nimmt den Haken zurück.
 - **„+ Hinzufügen“** ganz oben: Eintrag diktieren, auch mehrere auf einmal („Milch, Brot und zwei Butter“). Nur auf Uhren mit Mikrofon.
 - **Mitte lang drücken** lädt neu. Sonst holt die App alle 30 Sekunden Änderungen anderer.

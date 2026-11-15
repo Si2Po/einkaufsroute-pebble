@@ -17,6 +17,5 @@ Stand 15.11.2026: Läuft im Emulator (basalt): Liste ansehen, abhaken, diktieren
 
 ## Ideen
 - Liste direkt auf der Uhr wechseln (bisher: mehrere Listen merken, Auswahl in den Einstellungen am Handy).
-- Zeitpunkt „abgehakt“ in der Datenbank speichern (Einkaufsroute und `guest_check`/`guest_get`), damit „zuletzt abgehakt oben“ auf allen Geräten gleich ist und auch in der App gilt. Bisher merkt es sich nur das Handy der Uhr.
 - Reihenfolge nach dem Laufweg eines Geschäfts statt nur nach Kategorien (bräuchte eine Erweiterung von `guest_get` in der Datenbank der Einkaufsroute).
 - Texte auf Englisch für den Store.

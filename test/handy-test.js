@@ -12,7 +12,7 @@ function it(id, name, cat, done, ts) { return { id: id, name: name, qty: '', cat
 
 // Frische Umgebung: dbs = { SCHLÜSSEL: Liste }, storage = Anfangsinhalt von localStorage
 function start(dbs, storage) {
-  var T = { listeners: {}, sent: [], online: true, dbs: dbs, url: '' };
+  var T = { listeners: {}, sent: [], online: true, dbs: dbs, url: '', oldDb: false };  // oldDb: Datenbank ohne abgehakt_zeit.sql
   global.localStorage = { d: storage || {}, getItem: function (k) { return this.d[k] || null; }, setItem: function (k, v) { this.d[k] = v; }, removeItem: function (k) { delete this.d[k]; } };
   global.Pebble = {
     addEventListener: function (n, f) { T.listeners[n] = f; },
@@ -29,7 +29,14 @@ function start(dbs, storage) {
       if (!T.online) { x.onerror(); return; }
       var db = T.dbs[a.t], r = null;
       if (x.fn === 'guest_get') r = db || null;
-      if (x.fn === 'guest_check') { r = false; if (db) db.items.forEach(function (i) { if (i.id === a.iid) { i.done = a.done; r = true; } }); }
+      if (x.fn === 'guest_check' && db) {  // wie supabase/schritte/abgehakt_zeit.sql: Abhaken setzt dt, Haken weg löscht dt
+        r = false;
+        db.items.forEach(function (i) {
+          if (i.id !== a.iid) return;
+          r = true;
+          if (!a.done) { i.done = false; delete i.dt; } else if (!(i.done && i.dt)) { i.done = true; if (!T.oldDb) i.dt = Date.now(); }
+        });
+      } else if (x.fn === 'guest_check') r = false;
       if (x.fn === 'guest_add') { if (db) a.items.forEach(function (i) { db.items.push(it(i.id, i.name, i.cat, false, 99)); }); r = a.items.length; }
       x.status = 200; x.responseText = JSON.stringify(r); x.onload();
     }, 5);
@@ -101,15 +108,20 @@ function start(dbs, storage) {
   T = start({ KEY: mk('Liste', names.map(function (n, i) { return it('i' + i, n, 'sonst', i >= 4, i + 1); })) });
   T.settings(function (p) { p.add('KEY'); }); await wait(80);
   var done = function () { var s = T.watch().secs; return s[s.length - 1].name + ': ' + s[s.length - 1].items.join(', ').replace(/☑ /g, ''); };
-  ok(done() === 'Erledigt (2): Fisch, Eier', 'schon Erledigtes ohne bekannten Zeitpunkt: Neueres zuerst');
+  ok(done() === 'Erledigt (2): Eier, Fisch', 'schon Erledigtes ohne Zeitpunkt: in der bisherigen Reihenfolge');
   T.check('i0', true); await wait(30); T.check('i2', true); await wait(2700);
-  ok(done() === 'Erledigt (4): Chips, Äpfel, Fisch, Eier', 'erst Äpfel, dann Chips abgehakt: Chips oben');
-  T.dbs.KEY.items[1].done = true; T.reload(); await wait(80);
-  ok(done() === 'Erledigt (5): Brot, Chips, Äpfel, Fisch, Eier', 'woanders abgehakt (Brot): steht nach dem Laden oben');
+  ok(done() === 'Erledigt (4): Chips, Äpfel, Eier, Fisch', 'erst Äpfel, dann Chips abgehakt: Chips oben');
+  T.dbs.KEY.items[1].done = true; T.dbs.KEY.items[1].dt = Date.now(); T.reload(); await wait(80);
+  ok(done() === 'Erledigt (5): Brot, Chips, Äpfel, Eier, Fisch', 'woanders abgehakt (Brot, mit Zeitpunkt vom Server): steht nach dem Laden oben');
   T.check('i0', false); await wait(2700);
-  ok(done() === 'Erledigt (4): Brot, Chips, Fisch, Eier' && T.text().indexOf('☐ Äpfel') > 0, 'Haken zurückgenommen: wieder offen');
-  T.check('i0', true); T.check('i3', true); await wait(2700);
+  ok(done() === 'Erledigt (4): Brot, Chips, Eier, Fisch' && T.text().indexOf('☐ Äpfel') > 0 && T.dbs.KEY.items[0].dt === undefined, 'Haken zurückgenommen: wieder offen, Zeitpunkt weg');
+  T.check('i0', true); await wait(30); T.check('i3', true); await wait(2700);
   ok(T.watch().info === 'Alles erledigt' && T.watch().secs.length === 1, 'alles abgehakt: Hinweis „Alles erledigt“, nur noch Erledigt');
+  ok(done() === 'Erledigt (6): Deo, Äpfel, Brot, Chips, Eier, Fisch', 'Reihenfolge nach dem Zeitpunkt vom Server');
+  T = start({ KEY: mk('Liste', names.map(function (n, i) { return it('i' + i, n, 'sonst', i >= 4, i + 1); })) });
+  T.oldDb = true; T.settings(function (p) { p.add('KEY'); }); await wait(80);
+  T.check('i0', true); await wait(30); T.check('i2', true); await wait(2700);
+  ok(done() === 'Erledigt (4): Chips, Äpfel, Eier, Fisch', 'Datenbank noch ohne den neuen Schritt: Reihenfolge stimmt trotzdem, solange die Uhr-App offen ist');
 
   console.log('Mehrere Listen merken und umschalten');
   var old = mk('Wocheneinkauf', [it('a1', 'Milch', 'milch', false, 1), it('a2', 'Äpfel', 'obst', false, 2)]);
@@ -133,7 +145,7 @@ function start(dbs, storage) {
   T.online = true; T.reload(); await wait(150);
   ok(T.dbs.K3.items[0].done === true && T.watch().title === 'Wocheneinkauf', 'Haken einer nicht mehr gewählten Liste wird bei der richtigen Liste nachgeholt');
   T.settings(function (p) { p.remove(3); p.remove(1); }); await wait(50);
-  ok(Object.keys(localStorage.d).sort().join(' ') === 'active adds cache:K3 cache:KEY checks done:K3 done:KEY lists', 'entfernte Listen werden vergessen');
+  ok(Object.keys(localStorage.d).sort().join(' ') === 'active adds cache:K3 cache:KEY checks lists', 'entfernte Listen werden vergessen');
   rows = T.settings(function (p) { p.remove(0); p.remove(0); }); await wait(50);
   ok(T.watch().info === 'Keine Liste' && T.settings().join('') === 'Noch keine Liste gespeichert.', 'alle entfernt: Uhr und Einstellungen leer');
 

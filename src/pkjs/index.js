@@ -10,7 +10,7 @@
      cache:KEY  zuletzt geladener Stand je Liste
      checks     { KEY: { eintragId: true/false } }  Haken, noch nicht gespeichert
      adds       [{ k: KEY, items }]  neue Einträge, noch nicht gespeichert
-     done:KEY   { eintragId: Zeitpunkt }  wann etwas abgehakt wurde (für „zuletzt abgehakt oben“, siehe trackDone)
+   „Erledigt“ ist nach dem Zeitpunkt des Abhakens sortiert (dt am Eintrag, setzt der Server in guest_check bzw. die App).
    So geht Abhaken auch ohne Netz, es wird später nachgeholt (auch für eine Liste, die gerade nicht auf der Uhr ist).
 
    Nachrichten (Schlüssel siehe package.json, messageKeys), Feld Cmd:
@@ -53,7 +53,8 @@ var S = {
   gone: false, offline: false, busy: false, again: false, status: null, note: '', sent: ''
 };
 S.list = S.key ? lsGet('cache:' + S.key, null) : null;
-S.doneAt = S.key ? lsGet('done:' + S.key, {}) : {};
+S.doneAt = {};  // eben von der Uhr abgehakt: { eintragId: Zeitpunkt }, nur bis der Server seinen Zeitpunkt (dt) liefert
+S.lists.forEach(function (l) { lsDel('done:' + l.key); });  // Behelf aus Version 1.2.0 aufräumen
 function saveQueues() { lsSet('checks', S.pending); lsSet('adds', S.addq); }
 function saveLists() { lsSet('lists', S.lists); lsSet('active', S.key); }
 function entry(key) { for (var i = 0; i < S.lists.length; i++) if (S.lists[i].key === key) return S.lists[i]; return null; }
@@ -118,21 +119,6 @@ function flush(done) {
   next();
 }
 
-// Wann wurde was abgehakt? Die Datenbank merkt sich das nicht, deshalb hier am Handy:
-// von der Uhr abgehakt = sofort (onCheck); woanders abgehakt = sobald es hier auffällt (war vorher offen, ist jetzt erledigt).
-// Was schon beim ersten Laden erledigt war, hat keinen Zeitpunkt und steht unter den bekannten.
-function trackDone(old, d) {
-  var was = {}, seen = {}, now = Date.now(), changed = false, mine = S.pending[S.key] || {};
-  if (old) old.items.forEach(function (i) { was[i.id] = !!i.done; });
-  d.items.forEach(function (i) {
-    seen[i.id] = true;
-    if (i.done) { if (!S.doneAt[i.id] && was[i.id] === false) { S.doneAt[i.id] = now; changed = true; } }
-    else if (S.doneAt[i.id] && !mine[i.id]) { delete S.doneAt[i.id]; changed = true; }
-  });
-  Object.keys(S.doneAt).forEach(function (id) { if (!seen[id]) { delete S.doneAt[id]; changed = true; } });
-  if (changed) lsSet('done:' + S.key, S.doneAt);
-}
-
 function refresh() {
   if (!S.key) { pushView(); return; }
   if (S.busy) { S.again = true; return; }
@@ -146,7 +132,6 @@ function refresh() {
       if (key !== S.key) { refresh(); return; }  // inzwischen wurde eine andere Liste gewählt
       S.offline = false;
       S.gone = !d;
-      if (d) trackDone(S.list, d);
       S.list = d || null;
       setStatus(S.note); S.note = '';
       pushView(); again();
@@ -172,10 +157,12 @@ function fit(s, max) {
 
 // Liste mit allem, was noch nicht beim Server ist (eigene Haken, neue Einträge)
 function currentItems() {
-  var mine = S.pending[S.key] || {};
+  var mine = S.pending[S.key] || {}, now = Date.now();
   var items = S.list.items.map(function (i) {
     var c = {}; for (var k in i) c[k] = i[k];
-    if (Object.prototype.hasOwnProperty.call(mine, i.id)) c.done = mine[i.id];
+    // eigener Haken, der noch unterwegs ist: gilt sofort, mit dem Zeitpunkt des Drückens
+    if (Object.prototype.hasOwnProperty.call(mine, i.id)) { c.done = mine[i.id]; if (c.done) c.dt = S.doneAt[i.id] || now; }
+    if (!c.done) c.dt = 0; else if (!c.dt) c.dt = S.doneAt[i.id] || 0;  // ohne dt vom Server (älterer Eintrag): steht unten
     return c;
   });
   var known = {}; items.forEach(function (i) { known[i.id] = true; });
@@ -197,9 +184,8 @@ function view() {
   G.setCats(l.cats);
   var all = currentItems().sort(G.byOrder);
   var shown = all.filter(function (i) { return keep || !i.done; });
-  // Erledigtes: zuletzt abgehakt oben; ohne bekannten Zeitpunkt darunter, das Neuere zuerst
-  var at = function (i) { return S.doneAt[i.id] || 0; };
-  var done = keep ? [] : all.filter(function (i) { return i.done; }).sort(function (a, b) { return at(b) - at(a) || G.byOrder(b, a); });
+  // Erledigtes wie in der App: zuletzt abgehakt oben; ältere Einträge ohne Zeitpunkt darunter in ihrer Reihenfolge
+  var done = keep ? [] : all.filter(function (i) { return i.done; }).sort(function (a, b) { return (b.dt || 0) - (a.dt || 0) || G.byOrder(a, b); });
   var groups = []; // [{ name, items }]
 
   if (simple) {
@@ -279,7 +265,6 @@ function onCheck(id, done) {
   if (!S.pending[S.key]) S.pending[S.key] = {};
   S.pending[S.key][id] = done;
   if (done) S.doneAt[id] = Date.now(); else delete S.doneAt[id];
-  lsSet('done:' + S.key, S.doneAt);
   saveQueues();
   clearTimeout(checkTimer);
   checkTimer = setTimeout(refresh, CHECK_DELAY);
@@ -318,7 +303,7 @@ Pebble.addEventListener('appmessage', function (e) {
 function setActive(key) {
   S.key = key;
   S.list = key ? lsGet('cache:' + key, null) : null;
-  S.doneAt = key ? lsGet('done:' + key, {}) : {};
+  S.doneAt = {};
   var e = entry(key);
   S.gone = !!(e && e.gone); S.offline = false; S.note = '';
   saveLists();
@@ -351,7 +336,7 @@ Pebble.addEventListener('webviewclosed', function (e) {
   r.lists.forEach(function (x, i) { take(x && x.link, i === r.active); });
   take(r.add, true);  // neu eingefügt = gleich auf die Uhr
   if (!seen[want]) want = lists.length ? lists[0].key : '';
-  S.lists.forEach(function (l) { if (!seen[l.key]) { lsDel('cache:' + l.key); lsDel('done:' + l.key); } });  // entfernte Listen vergessen
+  S.lists.forEach(function (l) { if (!seen[l.key]) lsDel('cache:' + l.key); });  // entfernte Listen vergessen
   S.lists = lists;
   if (want !== S.key) setActive(want); else saveLists();
   fetchNames();
