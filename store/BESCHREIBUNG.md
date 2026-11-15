@@ -19,7 +19,7 @@ Die Uhr-App zur Einkaufsroute (https://si2po.github.io/einkaufsroute/). Sie zeig
 - Klappt auch ohne Netz im Laden: Haken werden gemerkt und später gespeichert.
 - Mehrere Listen merken und in den Einstellungen wählen, welche auf der Uhr ist.
 - Kein Konto nötig, nur der Teilen-Link.
-- Auf Deutsch oder Englisch, je nach Sprache der Uhr.
+- Auf Deutsch oder Englisch: wie die Uhr oder fest in den Einstellungen gewählt (passend zur Diktiersprache).
 
 So geht's: In der Einkaufsroute die Liste öffnen → Liste bearbeiten → Teilen-Link erzeugen. Den Link in den Einstellungen dieser Uhr-App (Zahnrad in der Pebble-App) einfügen.
 
@@ -35,7 +35,7 @@ Kostenlos, ohne Werbung, ohne Tracking. Quellcode: https://github.com/Si2Po/eink
 
 **Description:**
 
-Watch app for Einkaufsroute (https://si2po.github.io/einkaufsroute/), a shopping list web app in English and German. It shows a list shared via link, sorted by category in the order you walk through the store. The watch app follows your watch language (English or German).
+Watch app for Einkaufsroute (https://si2po.github.io/einkaufsroute/), a shopping list web app in English and German. It shows a list shared via link, sorted by category in the order you walk through the store. The watch app follows your watch language (English or German), or you choose the language in the settings to match your dictation language.
 
 - Check items off with the middle button.
 - Dictate new items (watches with a microphone).
