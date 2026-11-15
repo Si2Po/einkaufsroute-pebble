@@ -39,6 +39,12 @@ enum { CMD_BEGIN = 1, CMD_SEC = 2, CMD_ITEM = 3, CMD_END = 4, CMD_STATUS = 5,
 #define MARGIN_L PBL_IF_ROUND_ELSE(24, 5)
 #define MARGIN_R PBL_IF_ROUND_ELSE(20, 4)
 #define BOX 14
+// Zeilen „Hinzufügen“ und Hinweis: Die großen Uhren (Time 2) zeichnen sie mit größerer Schrift
+#if PBL_DISPLAY_HEIGHT >= 228
+  #define TOP_H 54
+#else
+  #define TOP_H 44
+#endif
 
 typedef struct {
   char id[ID_LEN];
@@ -127,10 +133,12 @@ static void send_cmd(uint8_t cmd, const char *id, bool done, const char *text) {
   pump();
 }
 
+#if HAS_MIC  // nur fürs Diktieren gebraucht
 static void set_status(const char *s) {
   strncpy(s_status, s, TEXT_LEN - 1); s_status[TEXT_LEN - 1] = '\0';
   menu_layer_reload_data(s_menu);
 }
+#endif
 
 // ---------- Neue Liste übernehmen ----------
 static MenuIndex index_of(int j) {
@@ -270,7 +278,15 @@ static int16_t header_height(MenuLayer *m, uint16_t sec, void *ctx) {
 }
 static void draw_header(GContext *ctx, const Layer *cell, uint16_t sec, void *data) {
   const char *t = sec == 0 ? (s_status[0] ? s_status : (s_cur.title[0] ? s_cur.title : "Einkaufsroute")) : s_cur.secs[sec - 1];
+#if defined(PBL_ROUND)
+  // Rund: mittig, sonst schneidet der Rand den Anfang ab
+  GRect b = layer_get_bounds(cell);
+  graphics_context_set_text_color(ctx, GColorBlack);
+  graphics_draw_text(ctx, t, fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD), GRect(MARGIN_L, -2, b.size.w - 2 * MARGIN_L, b.size.h + 2),
+                     GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter, NULL);
+#else
   menu_cell_basic_header_draw(ctx, cell, t);
+#endif
 }
 
 static int text_width(void) {
@@ -278,7 +294,7 @@ static int text_width(void) {
   return b.size.w - MARGIN_L - BOX - 6 - MARGIN_R;
 }
 static int16_t cell_height(MenuLayer *m, MenuIndex *idx, void *ctx) {
-  if (idx->section == 0) return 44;
+  if (idx->section == 0) return TOP_H;
   Item *it = item_at(idx);
   if (!it) return 36;
   GSize sz = graphics_text_layout_get_content_size(it->name, s_font, GRect(0, 0, text_width(), 200),

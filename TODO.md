@@ -1,19 +1,19 @@
 # Offene Punkte
 
-Stand 15.11.2026: Läuft im Emulator (basalt): Liste ansehen, abhaken, diktieren, neu laden. Mehrere Listen merken ist eingebaut, aber erst nachgestellt getestet.
+Stand 15.11.2026: Läuft im Emulator auf allen sieben Uhren (aplite, basalt, chalk, diorite, emery, flint, gabbro): Liste ansehen, abhaken, Erledigt aufklappen. Diktieren nur im Emulator (basalt) probiert. Mehrere Listen merken ist eingebaut, aber erst nachgestellt getestet.
 
 ## Als Nächstes
 - [ ] Auf einer echten Uhr testen (`pebble install --phone <IP>`, Entwicklerverbindung in der Pebble-App einschalten): Mikrofon, Vibration beim Abhaken, Verhalten ohne Netz im Laden.
 - [ ] Einstellungsseite am echten Handy prüfen (iPhone und Android): öffnet sie sich, kommt der Link nach „Speichern“ an, klappt das Umschalten zwischen mehreren Listen?
-- [ ] Die anderen Uhren im Emulator durchsehen: aplite (kein Mikrofon, wenig Speicher), chalk und gabbro (rund: Ränder), emery, flint, diorite.
+- [x] Die anderen Uhren im Emulator durchsehen (1.3.2: Überschriften auf runden Uhren mittig, obere Zeilen auf emery höher). Hinweis: Die Uhr-Schrift kennt keine kyrillischen Buchstaben u. Ä., solche Einträge erscheinen als Kästchen.
 
 ## Für den Store (Rebble / Pebble)
-- [ ] Bildschirmfotos je Uhren-Art (`pebble screenshot --emulator <uhr>`).
+- [x] Bildschirmfotos je Uhren-Art in `store/screenshots/` (mit Beispiel-Liste).
 - [x] Symbole 144 und 48 Pixel liegen in `store/`.
 - [ ] Titelbild für den Store.
-- [ ] Beschreibungstext (Deutsch, eventuell Englisch).
+- [x] Beschreibungstext Deutsch und Englisch: `store/BESCHREIBUNG.md`.
 - [x] Projekt auf GitHub: https://github.com/Si2Po/einkaufsroute-pebble
-- [ ] Hinweis auf die Uhr-App in der Einkaufsroute ergänzen (Hilfe oder „Über diese App“ in `ueber.html`, auch wegen Datenschutz: Pebble-App und Sprachdienst).
+- [x] Hinweis auf die Uhr-App in der Einkaufsroute ergänzen (Hilfe oder „Über diese App“ in `ueber.html`, auch wegen Datenschutz: Pebble-App und Sprachdienst).
 
 ## Ideen
 - Liste direkt auf der Uhr wechseln (bisher: mehrere Listen merken, Auswahl in den Einstellungen am Handy).
