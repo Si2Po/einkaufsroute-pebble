@@ -31,7 +31,7 @@ var EN = {
   'Teilen-Link einfügen: https://…/gast.html#…': 'Paste share link: https://…/gast.html#…',
   'Eine neu eingefügte Liste kommt gleich auf die Uhr.': 'A newly pasted list goes to the watch right away.',
   'So bekommst du den Link': 'How to get the link',
-  'Einkaufsroute am Handy öffnen.': 'Open Einkaufsroute on your phone.',
+  'Einkaufsroute am Handy öffnen:': 'Open Einkaufsroute on your phone:',
   'Die Liste öffnen und bearbeiten.': 'Open the list and edit it.',
   'Unter „Teilen“ auf „Per Link teilen“ tippen, dann „Link kopieren“.': 'Under “Sharing”, tap “Share via link”, then “Copy link”.',
   'Hier einfügen und speichern.': 'Paste it here and save.',

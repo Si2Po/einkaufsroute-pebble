@@ -4,7 +4,7 @@ Stand 15.11.2026: Deutsch und Englisch (1.4.0, nach Sprache der Uhr, im Emulator
 
 ## Als Nächstes
 - [ ] Auf einer echten Uhr testen (`pebble install --phone <IP>`, Entwicklerverbindung in der Pebble-App einschalten): Mikrofon, Vibration beim Abhaken, Verhalten ohne Netz im Laden.
-- [ ] Einstellungsseite am echten Handy prüfen (iPhone und Android): öffnet sie sich, kommt der Link nach „Speichern“ an, klappt das Umschalten zwischen mehreren Listen?
+- [ ] Einstellungsseite am echten Handy prüfen (iPhone und Android): öffnet sie sich, kommt der Link nach „Speichern“ an, klappt das Umschalten zwischen mehreren Listen? Öffnet der Link zur Einkaufsroute den Browser (und nicht die Einstellungsseite selbst)?
 - [x] Die anderen Uhren im Emulator durchsehen (1.3.2: Überschriften auf runden Uhren mittig, obere Zeilen auf emery höher). Hinweis: Die Uhr-Schrift kennt keine kyrillischen Buchstaben u. Ä., solche Einträge erscheinen als Kästchen.
 
 ## Für den Store (Rebble / Pebble)

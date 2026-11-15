@@ -6,6 +6,7 @@
    Antwort der Seite: { lists: [{ link }], active: Nummer in lists, add: neuer Link oder '' } */
 
 var L = require('./sprache'), T = L.T;  // Texte in der Sprache der Uhr
+var APP_URL = 'https://si2po.github.io/einkaufsroute/';  // die Einkaufsroute (PWA), dort entsteht der Teilen-Link
 
 // Skript der Seite, als fester Text (L = [{ link, name, gone }], A = Nummer der Liste für die Uhr, W = Texte in der Sprache der Uhr).
 // Innen nur doppelte Anführungszeichen benutzen.
@@ -51,8 +52,8 @@ function configUrl(lists, activeKey) {
     '.rm{font:15px system-ui,sans-serif;background:transparent;color:#b3261e;border:0;padding:6px}' +
     'textarea{box-sizing:border-box;width:100%;font:16px/1.4 ui-monospace,monospace;padding:12px;border:1px solid #c5cec9;border-radius:12px;background:#fff;color:inherit}' +
     '.go{display:block;width:100%;font:600 17px system-ui,sans-serif;padding:14px;border:0;border-radius:12px;margin-top:20px;background:#0E6B4D;color:#fff}' +
-    'ol{padding-left:22px;margin:8px 0 0}li{margin-bottom:4px}details{background:#fff;border-radius:14px;padding:12px 16px;margin-top:10px}summary{font-weight:600}' +
-    '@media(prefers-color-scheme:dark){body{background:#111413;color:#e6ebe8}h1{color:#5fc29a}.sub{color:#9aa7a0}' +
+    'a{color:#0E6B4D;font-weight:600;overflow-wrap:anywhere}ol{padding-left:22px;margin:8px 0 0}li{margin-bottom:4px}details{background:#fff;border-radius:14px;padding:12px 16px;margin-top:10px}summary{font-weight:600}' +
+    '@media(prefers-color-scheme:dark){body{background:#111413;color:#e6ebe8}h1,a{color:#5fc29a}.sub{color:#9aa7a0}' +
     '.row,details,textarea{background:#1c211f;border-color:#3a4440}.rm{color:#ff8a80}.row input{accent-color:#5fc29a}}' +
     '</style></head><body>' +
     '<h1>Einkaufsroute</h1>' +
@@ -62,7 +63,7 @@ function configUrl(lists, activeKey) {
     '<textarea id="l" rows="3" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="' + esc(T('Teilen-Link')) + '" placeholder="' + esc(T('Teilen-Link einfügen: https://…/gast.html#…')) + '"></textarea>' +
     '<p class="sub" style="margin:6px 2px 0">' + esc(T('Eine neu eingefügte Liste kommt gleich auf die Uhr.')) + '</p>' +
     '<details' + (lists.length ? '' : ' open') + '><summary>' + esc(T('So bekommst du den Link')) + '</summary><ol>' +
-    '<li>' + esc(T('Einkaufsroute am Handy öffnen.')) + '</li>' +
+    '<li>' + esc(T('Einkaufsroute am Handy öffnen:')) + ' <a href="' + APP_URL + '" target="_blank" rel="noopener">' + APP_URL.replace(/^https:\/\/|\/$/g, '') + '</a></li>' +
     '<li>' + esc(T('Die Liste öffnen und bearbeiten.')) + '</li>' +
     '<li>' + esc(T('Unter „Teilen“ auf „Per Link teilen“ tippen, dann „Link kopieren“.')) + '</li>' +
     '<li>' + esc(T('Hier einfügen und speichern.')) + '</li></ol>' +
