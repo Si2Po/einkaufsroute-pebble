@@ -3,8 +3,14 @@
    über dieselben Funktionen wie die Gast-Ansicht (guest_get, guest_check, guest_add) und einen Teilen-Link.
    Kein Konto nötig, die Uhr kann ansehen, abhaken und hinzufügen, aber nichts löschen.
 
-   Gespeichert am Handy (localStorage): link (Schlüssel), linkText (Link wie eingefügt), cache (letzte Liste), pending (Haken, noch nicht gespeichert),
-   addq (neue Einträge, noch nicht gespeichert). So geht Abhaken auch ohne Netz, es wird später nachgeholt.
+   Mehrere Teilen-Links lassen sich merken (Einstellungsseite), einer davon ist „auf der Uhr“.
+   Gespeichert am Handy (localStorage):
+     lists      [{ key, link (wie eingefügt), name, gone }]  gemerkte Listen
+     active     Schlüssel der Liste auf der Uhr
+     cache:KEY  zuletzt geladener Stand je Liste
+     checks     { KEY: { eintragId: true/false } }  Haken, noch nicht gespeichert
+     adds       [{ k: KEY, items }]  neue Einträge, noch nicht gespeichert
+   So geht Abhaken auch ohne Netz, es wird später nachgeholt (auch für eine Liste, die gerade nicht auf der Uhr ist).
 
    Nachrichten (Schlüssel siehe package.json, messageKeys), Feld Cmd:
      Handy -> Uhr: 1 BEGIN {Count, Title, Info, Hint}, 2 SEC {Idx, Name}, 3 ITEM {Idx, Id, Name, Sec, Done}, 4 END,
@@ -25,14 +31,42 @@ var MAX_DONE = 20;       // so viele erledigte Einträge zeigt die Uhr höchsten
 function lsGet(k, def) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* egal */ } }
 
+function lsDel(k) { try { localStorage.removeItem(k); } catch (e) { /* egal */ } }
+
+// Stand der ersten Fassung (ein einziger Link) einmalig übernehmen
+(function migrate() {
+  var k = lsGet('link', '');
+  if (!k || lsGet('lists', null)) return;
+  var cache = lsGet('cache', null), pend = lsGet('pending', {}), addq = lsGet('addq', []), checks = {};
+  checks[k] = pend;
+  lsSet('lists', [{ key: k, link: lsGet('linkText', '') || k, name: (cache && cache.name) || '' }]);
+  lsSet('active', k);
+  lsSet('cache:' + k, cache);
+  lsSet('checks', checks);
+  lsSet('adds', addq.map(function (items) { return { k: k, items: items }; }));
+  ['link', 'linkText', 'cache', 'pending', 'addq'].forEach(lsDel);
+})();
+
 var S = {
-  key: lsGet('link', ''), linkText: lsGet('linkText', ''), list: lsGet('cache', null), pending: lsGet('pending', {}), addq: lsGet('addq', []),
+  lists: lsGet('lists', []), key: lsGet('active', ''), list: null, pending: lsGet('checks', {}), addq: lsGet('adds', []),
   gone: false, offline: false, busy: false, again: false, status: null, note: '', sent: ''
 };
-function saveQueues() { lsSet('pending', S.pending); lsSet('addq', S.addq); }
+S.list = S.key ? lsGet('cache:' + S.key, null) : null;
+function saveQueues() { lsSet('checks', S.pending); lsSet('adds', S.addq); }
+function saveLists() { lsSet('lists', S.lists); lsSet('active', S.key); }
+function entry(key) { for (var i = 0; i < S.lists.length; i++) if (S.lists[i].key === key) return S.lists[i]; return null; }
+// Name und Gültigkeit einer gemerkten Liste nachführen (für die Einstellungsseite)
+function noteList(key, d) {
+  var e = entry(key);
+  if (!e) return;
+  var name = d ? d.name || 'Liste' : e.name, gone = !d;
+  if (e.name === name && !!e.gone === gone) return;
+  e.name = name; e.gone = gone;
+  saveLists();
+}
 
 // ---------- Datenbank ----------
-function rpc(fn, args, ok, fail) {
+function rpc(fn, key, args, ok, fail) {
   var x = new XMLHttpRequest();
   x.open('POST', EK.url + '/rest/v1/rpc/' + fn, true);
   x.setRequestHeader('apikey', EK.key);
@@ -45,27 +79,34 @@ function rpc(fn, args, ok, fail) {
     ok(d);
   };
   x.onerror = x.ontimeout = function () { fail(0); };
-  args.t = S.key;
+  args.t = key;
   x.send(JSON.stringify(args));
 }
 
 // Liegengebliebenes speichern (Haken, neue Einträge). Bei Netzfehler aufhören und später nochmal versuchen;
 // lehnt der Server etwas ab (4xx), wird es verworfen, damit nichts ewig hängen bleibt.
 function flush(done) {
-  var ids = Object.keys(S.pending);
+  var checks = [];
+  Object.keys(S.pending).forEach(function (k) { Object.keys(S.pending[k]).forEach(function (id) { checks.push([k, id]); }); });
+  function dropCheck(k, id) {
+    delete S.pending[k][id];
+    if (!Object.keys(S.pending[k]).length) delete S.pending[k];
+    saveQueues();
+  }
   function next() {
-    if (ids.length) {
-      var id = ids.shift(), val = S.pending[id];
-      rpc('guest_check', { iid: id, done: val }, function () {
-        if (S.pending[id] === val) delete S.pending[id];
-        saveQueues(); next();
+    if (checks.length) {
+      var c = checks.shift(), k = c[0], id = c[1], val = S.pending[k] && S.pending[k][id];
+      if (val === undefined) { next(); return; }
+      rpc('guest_check', k, { iid: id, done: val }, function () {
+        if (S.pending[k] && S.pending[k][id] === val) dropCheck(k, id);
+        next();
       }, function (code) {
-        if (code >= 400 && code < 500) { delete S.pending[id]; saveQueues(); next(); } else done(false);
+        if (code >= 400 && code < 500) { if (S.pending[k]) dropCheck(k, id); next(); } else done(false);
       });
       return;
     }
     if (S.addq.length) {
-      rpc('guest_add', { items: S.addq[0] }, function () { S.addq.shift(); saveQueues(); next(); }, function (code) {
+      rpc('guest_add', S.addq[0].k, { items: S.addq[0].items }, function () { S.addq.shift(); saveQueues(); next(); }, function (code) {
         if (code >= 400 && code < 500) { S.addq.shift(); saveQueues(); next(); } else done(false);
       });
       return;
@@ -79,16 +120,22 @@ function refresh() {
   if (!S.key) { pushView(); return; }
   if (S.busy) { S.again = true; return; }
   S.busy = true;
+  var key = S.key;
   flush(function () {
-    rpc('guest_get', {}, function (d) {
-      S.busy = false; S.offline = false;
+    rpc('guest_get', key, {}, function (d) {
+      S.busy = false;
+      lsSet('cache:' + key, d || null);
+      noteList(key, d);
+      if (key !== S.key) { refresh(); return; }  // inzwischen wurde eine andere Liste gewählt
+      S.offline = false;
       S.gone = !d;
       S.list = d || null;
-      lsSet('cache', S.list);
       setStatus(S.note); S.note = '';
       pushView(); again();
     }, function () {
-      S.busy = false; S.offline = true;
+      S.busy = false;
+      if (key !== S.key) { refresh(); return; }
+      S.offline = true;
       setStatus('Offline');
       pushView(); again();
     });
@@ -107,14 +154,16 @@ function fit(s, max) {
 
 // Liste mit allem, was noch nicht beim Server ist (eigene Haken, neue Einträge)
 function currentItems() {
+  var mine = S.pending[S.key] || {};
   var items = S.list.items.map(function (i) {
     var c = {}; for (var k in i) c[k] = i[k];
-    if (Object.prototype.hasOwnProperty.call(S.pending, i.id)) c.done = S.pending[i.id];
+    if (Object.prototype.hasOwnProperty.call(mine, i.id)) c.done = mine[i.id];
     return c;
   });
   var known = {}; items.forEach(function (i) { known[i.id] = true; });
   S.addq.forEach(function (batch) {
-    batch.forEach(function (i) { if (!known[i.id]) items.push({ id: i.id, name: i.name, qty: i.qty, cat: i.cat, done: false, ts: i.ts }); });
+    if (batch.k !== S.key) return;
+    batch.items.forEach(function (i) { if (!known[i.id]) items.push({ id: i.id, name: i.name, qty: i.qty, cat: i.cat, done: false, ts: i.ts }); });
   });
   return items;
 }
@@ -204,8 +253,9 @@ function setStatus(s) {
 // ---------- Was die Uhr schickt ----------
 var checkTimer;
 function onCheck(id, done) {
-  if (!id) return;
-  S.pending[id] = done;
+  if (!id || !S.key) return;
+  if (!S.pending[S.key]) S.pending[S.key] = {};
+  S.pending[S.key][id] = done;
   saveQueues();
   clearTimeout(checkTimer);
   checkTimer = setTimeout(refresh, CHECK_DELAY);
@@ -224,7 +274,7 @@ function onAdd(text) {
     .map(function (p, n) { return { id: G.uid() + G.uid(), name: p.name, qty: p.qty, cat: simple ? '' : G.keywordGuess(p.name), ts: now + n }; });
   if (!items.length) { setStatus('Steht schon drauf'); return; }
   // ts nur für die Anzeige hier; der Server setzt seinen eigenen Zeitstempel
-  S.addq.push(items);
+  S.addq.push({ k: S.key, items: items });
   saveQueues();
   S.note = items.length === 1 ? items[0].name + ' dazu' : items.length + ' Einträge dazu';
   setStatus('Speichere …');
@@ -240,19 +290,46 @@ Pebble.addEventListener('appmessage', function (e) {
 });
 
 // ---------- Einstellungen (Zahnrad in der Pebble-App) ----------
+// Andere Liste auf die Uhr: sofort den gemerkten Stand zeigen, dann frisch holen
+function setActive(key) {
+  S.key = key;
+  S.list = key ? lsGet('cache:' + key, null) : null;
+  var e = entry(key);
+  S.gone = !!(e && e.gone); S.offline = false; S.note = '';
+  saveLists();
+  setStatus('');
+  pushView();
+  refresh();
+}
+
+// Namen neu gemerkter Listen holen, damit die Einstellungsseite sie beim nächsten Mal anzeigen kann
+function fetchNames() {
+  S.lists.forEach(function (l) {
+    if (l.name || l.gone || l.key === S.key) return;
+    rpc('guest_get', l.key, {}, function (d) { lsSet('cache:' + l.key, d || null); noteList(l.key, d); }, function () { /* später */ });
+  });
+}
+
 Pebble.addEventListener('showConfiguration', function () {
-  Pebble.openURL(E.configUrl(S.key ? S.linkText || S.key : '', S.list && S.list.name));
+  Pebble.openURL(E.configUrl(S.lists, S.key));
 });
 Pebble.addEventListener('webviewclosed', function (e) {
   var r = E.readResponse(e && e.response);
   if (!r) return;
-  var k = E.linkKey(r.link);
-  S.linkText = k ? r.link.trim() : '';
-  lsSet('linkText', S.linkText);
-  if (k === S.key) return;
-  S.key = k; S.list = null; S.gone = false; S.offline = false; S.pending = {}; S.addq = [];
-  lsSet('link', k); lsSet('cache', null); saveQueues();
-  setStatus(''); pushView(); refresh();
+  var lists = [], seen = {}, want = '';
+  var take = function (link, makeActive) {
+    var k = E.linkKey(link);
+    if (!k) return;
+    if (!seen[k]) { seen[k] = true; lists.push(entry(k) || { key: k, link: String(link).trim(), name: '' }); }
+    if (makeActive) want = k;
+  };
+  r.lists.forEach(function (x, i) { take(x && x.link, i === r.active); });
+  take(r.add, true);  // neu eingefügt = gleich auf die Uhr
+  if (!seen[want]) want = lists.length ? lists[0].key : '';
+  S.lists.forEach(function (l) { if (!seen[l.key]) lsDel('cache:' + l.key); });  // entfernte Listen vergessen
+  S.lists = lists;
+  if (want !== S.key) setActive(want); else saveLists();
+  fetchNames();
 });
 
 // ---------- Start ----------
