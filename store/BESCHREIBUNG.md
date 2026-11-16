@@ -18,7 +18,9 @@ Store: Pebble-Appstore von Core, https://developer.repebble.com/dashboard (keine
 
 **Beschreibung:**
 
-Die Uhr-App zur Einkaufsroute (https://si2po.github.io/einkaufsroute/). Sie zeigt eine Einkaufsliste, die in der Einkaufsroute per Link geteilt wurde, sortiert nach Kategorien, so wie du durch den Laden gehst.
+Die Uhr-App zur Einkaufsroute. Sie zeigt eine Einkaufsliste, die in der Einkaufsroute per Link geteilt wurde, sortiert nach Kategorien, so wie du durch den Laden gehst.
+
+Die Einkaufsroute selbst ist eine Web-App: Sie läuft im Browser unter https://si2po.github.io/einkaufsroute/ und lässt sich als App auf den Startbildschirm legen (PWA), auf iPhone, Android und am Computer. Dort legst du Listen, Geschäfte und Kategorien an und teilst eine Liste mit der Uhr.
 
 - Abhaken mit der mittleren Taste, die Uhr vibriert kurz.
 - Neue Einträge diktieren (Uhren mit Mikrofon): „Milch, zwei Kilo Äpfel und Brot“ wird zu drei Einträgen.
@@ -32,6 +34,8 @@ So geht's: In der Einkaufsroute die Liste öffnen → Liste bearbeiten → Teile
 
 Tasten: Hoch/Runter blättern · Mitte abhaken · Mitte lang neu laden.
 
+Ein Hobbyprojekt, zu 100 % „vibe-coded“: Jede Zeile Code hat Claude Code (KI von Anthropic) geschrieben, nach meinen Ideen und Wünschen.
+
 Kostenlos, ohne Werbung, ohne Tracking. Quellcode: https://github.com/Si2Po/einkaufsroute-pebble
 
 ## English
@@ -42,13 +46,22 @@ Kostenlos, ohne Werbung, ohne Tracking. Quellcode: https://github.com/Si2Po/eink
 
 **Description:**
 
-Watch app for Einkaufsroute (https://si2po.github.io/einkaufsroute/), a shopping list web app in English and German. It shows a list shared via link, sorted by category in the order you walk through the store. The watch app follows your watch language (English or German), or you choose the language in the settings to match your dictation language.
+Watch app for Einkaufsroute. It shows a shopping list shared via link, sorted by category in the order you walk through the store.
 
-- Check items off with the middle button.
-- Dictate new items (watches with a microphone).
+Einkaufsroute itself is a web app in English and German: it runs in the browser at https://si2po.github.io/einkaufsroute/ and can be added to your home screen as an app (PWA) on iPhone, Android and desktop. That's where you create lists, stores and categories and share a list with the watch.
+
+- Check items off with the middle button, the watch vibrates briefly.
+- Dictate new items (watches with a microphone): "milk, two kilos of apples and bread" becomes three items.
 - "Done" is collapsed, most recently checked items on top.
 - Works offline in the store: checks are saved later.
 - Remember several lists and choose which one is on the watch.
 - No account needed, just the share link.
+- English or German: like the watch, or set in the settings to match your dictation language.
+
+How to: In Einkaufsroute open the list → edit list → create share link. Paste the link in this app's settings (gear icon in the Pebble app).
+
+Buttons: Up/Down scroll · Select check off · Long press Select reload.
+
+A hobby project, 100% "vibe-coded": every line of code was written by Claude Code (AI by Anthropic), based on my ideas and wishes.
 
 Free, no ads, no tracking. Source code: https://github.com/Si2Po/einkaufsroute-pebble
