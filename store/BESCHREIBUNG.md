@@ -3,6 +3,13 @@
 Bildschirmfotos: `store/screenshots/<uhr>-1.png` (Liste), `-2.png` (Hinzufügen), `-3.png` („Erledigt“ aufgeklappt).
 Aufgenommen mit einer Beispiel-Liste im Emulator (nicht mit echten Daten).
 
+Store: Pebble-Appstore von Core, https://developer.repebble.com/dashboard (keine Prüfung, ist sofort sichtbar).
+- App-Datei: `build/einkaufsroute-pebble.pbw` (vorher `pebble build`)
+- Art: Watchapp · Kategorie: Tools & Utilities
+- Symbole: klein `store/icon-80.png` (80×80), groß `store/icon-144.png` (144×144)
+- Titelbild: `store/titelbild-720x320.png` (720×320)
+- Webseite: https://si2po.github.io/einkaufsroute/ · Quellcode: https://github.com/Si2Po/einkaufsroute-pebble
+
 ## Deutsch
 
 **Name:** Einkaufsroute

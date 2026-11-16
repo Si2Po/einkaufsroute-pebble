@@ -9,8 +9,10 @@ Stand 15.11.2026: Deutsch und Englisch (1.5.0: Schalter auf der Einstellungsseit
 
 ## Für den Store (Rebble / Pebble)
 - [x] Bildschirmfotos je Uhren-Art in `store/screenshots/` (mit Beispiel-Liste).
-- [x] Symbole 144 und 48 Pixel liegen in `store/`.
-- [ ] Titelbild für den Store.
+- [x] Symbole 144, 80 (Store) und 48 Pixel liegen in `store/`.
+- [x] Titelbild 720×320: `store/titelbild-720x320.png`.
+- [ ] Im Pebble-Appstore von Core einreichen (https://developer.repebble.com/dashboard), Angaben in `store/BESCHREIBUNG.md`.
+- [ ] Optional zusätzlich im Rebble-Store (https://rebble.io/submit, geht per E-Mail an Rebble). Beide Stores sind inzwischen getrennt.
 - [x] Beschreibungstext Deutsch und Englisch: `store/BESCHREIBUNG.md`.
 - [x] Projekt auf GitHub: https://github.com/Si2Po/einkaufsroute-pebble
 - [x] Hinweis auf die Uhr-App in der Einkaufsroute ergänzen (Hilfe oder „Über diese App“ in `ueber.html`, auch wegen Datenschutz: Pebble-App und Sprachdienst).
