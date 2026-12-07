@@ -11,12 +11,13 @@ var DEFAULT_CATS_DE = [
   { id: 'brot', name: 'Brot & Backwaren', kw: ['brot', 'brötchen', 'semmel', 'toast', 'baguette', 'croissant', 'kuchen', 'laugen', 'brezel', 'tortilla', 'wrap', 'knäckebrot', 'fladenbrot'] },
   { id: 'milch', name: 'Milch & Käse', kw: ['milch', 'hafermilch', 'sojamilch', 'mandelmilch', 'käse', 'joghurt', 'quark', 'butter', 'sahne', 'eier', 'mozzarella', 'parmesan', 'skyr', 'frischkäse', 'margarine', 'schmand', 'crème', 'creme fraiche', 'gouda', 'feta', 'halloumi', 'tofu', 'pudding', 'kefir'] },
   { id: 'fleisch', name: 'Fleisch & Fisch', kw: ['fleisch', 'hähnchen', 'huhn', 'hack', 'wurst', 'schinken', 'salami', 'speck', 'lachs', 'fisch', 'garnelen', 'steak', 'schnitzel', 'bratwurst', 'würstchen', 'gyros', 'pute', 'rind', 'schwein', 'aufschnitt'] },
-  { id: 'konserven', name: 'Nudeln, Reis & Dosen', kw: ['nudeln', 'spaghetti', 'penne', 'fusilli', 'reis', 'dose', 'tomatenmark', 'passierte', 'linsen', 'bohnen', 'kichererbsen', 'haferflocken', 'müsli', 'couscous', 'öl', 'olivenöl', 'essig', 'soße', 'sauce', 'ketchup', 'senf', 'mayo', 'thunfisch', 'mais', 'brühe', 'cornflakes', 'marmelade', 'honig', 'nutella', 'erdnussbutter', 'pesto', 'kokosmilch', 'suppe'] },
+  { id: 'konserven', name: 'Nudeln, Reis & Dosen', kw: ['nudeln', 'pasta', 'tortellini', 'gnocchi', 'lasagne', 'ravioli', 'spaghetti', 'penne', 'fusilli', 'reis', 'dose', 'tomatenmark', 'passierte', 'linsen', 'bohnen', 'kichererbsen', 'haferflocken', 'müsli', 'couscous', 'öl', 'olivenöl', 'essig', 'soße', 'sauce', 'ketchup', 'senf', 'mayo', 'thunfisch', 'mais', 'brühe', 'cornflakes', 'marmelade', 'honig', 'nutella', 'erdnussbutter', 'pesto', 'kokosmilch', 'suppe'] },
   { id: 'gewuerze', name: 'Backen & Gewürze', kw: ['salz', 'pfeffer', 'gewürz', 'zimt', 'curry', 'paprikapulver', 'oregano', 'backpulver', 'vanille', 'hefe', 'natron', 'muskat', 'kümmel', 'kurkuma', 'mehl', 'zucker', 'puderzucker', 'speisestärke', 'chili'] },
   { id: 'snacks', name: 'Süßes & Snacks', kw: ['schokolade', 'chips', 'kekse', 'keks', 'gummibär', 'süßigkeit', 'nüsse', 'riegel', 'bonbon', 'popcorn', 'salzstangen', 'eiscreme', 'lakritz', 'erdnüsse', 'cracker'] },
   { id: 'getraenke', name: 'Getränke', kw: ['wasser', 'saft', 'cola', 'bier', 'wein', 'limo', 'sprudel', 'tee', 'kaffee', 'schorle', 'fanta', 'sprite', 'mate', 'spezi', 'energy', 'sekt', 'gin', 'wodka', 'prosecco', 'kakao'] },
   { id: 'tk', name: 'Tiefkühl', kw: ['tiefkühl', 'tk-', 'pizza', 'eis', 'pommes', 'fischstäbchen', 'gefrorene', 'rahmspinat'] },
   { id: 'drogerie', name: 'Drogerie & Haushalt', kw: ['zahnpasta', 'zahnbürste', 'shampoo', 'duschgel', 'seife', 'deo', 'toilettenpapier', 'klopapier', 'taschentücher', 'spülmittel', 'waschmittel', 'müllbeutel', 'müllsack', 'küchenrolle', 'tampons', 'spülmaschinentabs', 'wattepads', 'rasierer', 'batterien', 'glühbirne', 'schwamm', 'backpapier', 'alufolie', 'frischhaltefolie', 'kerze'] },
+  { id: 'tier', name: 'Tierbedarf', kw: ['katzenfutter', 'hundefutter', 'tierfutter', 'nassfutter', 'trockenfutter', 'katzenstreu', 'leckerli', 'kauknochen', '*futter'] },
   { id: 'sonst', name: 'Sonstiges', kw: [] }
 ];
 // Englisch: Mehrzahl, wo man es so kauft („apples“); die Einzahl wird trotzdem erkannt (siehe kwStem).
@@ -25,12 +26,13 @@ var DEFAULT_CATS_EN = [
   { id: 'brot', name: 'Bread & Bakery', kw: ['bread', 'rolls', 'buns', 'toast', 'baguette', 'croissants', 'cake', 'pretzels', 'tortillas', 'wraps', 'crispbread', 'flatbread', 'bagels', 'muffins', 'pita', 'donuts'] },
   { id: 'milch', name: 'Dairy & Eggs', kw: ['milk', 'oat milk', 'soy milk', 'almond milk', 'cheese', 'yogurt', 'yoghurt', 'quark', 'butter', 'cream', 'eggs', 'mozzarella', 'parmesan', 'cheddar', 'skyr', 'cream cheese', 'cottage cheese', 'margarine', 'sour cream', 'crème fraîche', 'creme fraiche', 'gouda', 'feta', 'halloumi', 'tofu', 'pudding', 'kefir'] },
   { id: 'fleisch', name: 'Meat & Fish', kw: ['meat', 'chicken', 'ground beef', 'minced meat', 'mince', 'sausages', 'ham', 'salami', 'bacon', 'salmon', 'fish', 'shrimp', 'prawns', 'steak', 'schnitzel', 'bratwurst', 'hot dogs', 'turkey', 'beef', 'pork', 'lamb', 'cold cuts'] },
-  { id: 'konserven', name: 'Pasta, Rice & Cans', kw: ['pasta', 'noodles', 'spaghetti', 'penne', 'fusilli', 'rice', 'canned', 'tinned', 'tomato paste', 'tomato puree', 'passata', 'crushed tomatoes', 'lentils', 'beans', 'chickpeas', 'oats', 'oatmeal', 'muesli', 'granola', 'cereal', 'couscous', 'oil', 'olive oil', 'vinegar', 'sauce', 'ketchup', 'mustard', 'mayo', 'mayonnaise', 'tuna', 'corn', 'stock', 'broth', 'cornflakes', 'jam', 'honey', 'nutella', 'peanut butter', 'pesto', 'coconut milk', 'soup'] },
+  { id: 'konserven', name: 'Pasta, Rice & Cans', kw: ['pasta', 'noodles', 'tortellini', 'gnocchi', 'lasagna', 'ravioli', 'spaghetti', 'penne', 'fusilli', 'rice', 'canned', 'tinned', 'tomato paste', 'tomato puree', 'passata', 'crushed tomatoes', 'lentils', 'beans', 'chickpeas', 'oats', 'oatmeal', 'muesli', 'granola', 'cereal', 'couscous', 'oil', 'olive oil', 'vinegar', 'sauce', 'ketchup', 'mustard', 'mayo', 'mayonnaise', 'tuna', 'corn', 'stock', 'broth', 'cornflakes', 'jam', 'honey', 'nutella', 'peanut butter', 'pesto', 'coconut milk', 'soup'] },
   { id: 'gewuerze', name: 'Baking & Spices', kw: ['salt', 'pepper', 'black pepper', 'spice', 'cinnamon', 'curry', 'paprika', 'oregano', 'baking powder', 'baking soda', 'vanilla', 'yeast', 'nutmeg', 'caraway', 'cumin', 'turmeric', 'flour', 'sugar', 'powdered sugar', 'icing sugar', 'cornstarch', 'chili', 'chilli'] },
   { id: 'snacks', name: 'Sweets & Snacks', kw: ['chocolate', 'chips', 'crisps', 'cookies', 'biscuits', 'gummy', 'candy', 'sweets', 'nuts', 'peanuts', 'granola bars', 'protein bars', 'popcorn', 'pretzel sticks', 'licorice', 'crackers'] },
   { id: 'getraenke', name: 'Drinks', kw: ['water', 'sparkling water', 'juice', 'cola', 'coke', 'beer', 'wine', 'lemonade', 'soda', 'tea', 'coffee', 'fanta', 'sprite', 'mate', 'energy drink', 'ginger ale', 'ginger beer', 'champagne', 'prosecco', 'gin', 'vodka', 'whisky', 'cocoa', 'hot chocolate', 'smoothie'] },
   { id: 'tk', name: 'Frozen', kw: ['frozen', 'pizza', 'ice cream', 'ice cubes', 'fries', 'fish fingers', 'fish sticks', 'popsicles'] },
   { id: 'drogerie', name: 'Household & Personal Care', kw: ['toothpaste', 'toothbrush', 'shampoo', 'conditioner', 'shower gel', 'body wash', 'soap', 'deodorant', 'toilet paper', 'tissues', 'dish soap', 'washing-up liquid', 'detergent', 'laundry', 'trash bags', 'garbage bags', 'bin bags', 'paper towels', 'kitchen roll', 'tampons', 'pads', 'diapers', 'dishwasher tabs', 'cotton pads', 'razor', 'shaving cream', 'sunscreen', 'hand cream', 'batteries', 'light bulb', 'sponge', 'baking paper', 'parchment paper', 'aluminum foil', 'tin foil', 'cling film', 'plastic wrap', 'candles'] },
+  { id: 'tier', name: 'Pet Supplies', kw: ['cat food', 'dog food', 'pet food', 'wet food', 'dry food', 'cat litter', 'kitty litter', 'dog treats', 'cat treats', 'chew bones'] },
   { id: 'sonst', name: 'Other', kw: [] }
 ];
 var defaultCats = function () { return LANG === 'en' ? DEFAULT_CATS_EN : DEFAULT_CATS_DE; };
@@ -164,10 +166,30 @@ function spokenPart(p) {
   }
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
+// Diktiert ohne Komma („Bananen Äpfel Tomaten“): Ist jedes Wort für sich ein bekanntes Produkt, wird es aufgeteilt
+// (wie splitWords in der App). Wortteile (STEMS) und Muster mit Stern zählen nicht als Produkt.
+var STEMS = {};
+['frozen', 'canned', 'tinned', 'vegetables', 'veggies', 'fruit', 'herbs', 'spice', 'candy', 'sweets', 'gummy', 'meat', 'erdbeer', 'himbeer', 'tk-', 'tiefkühl', 'gefrorene', 'passierte', 'gewürz', 'süßigkeit', 'gemüse', 'obst', 'beere', 'dose', 'crème', 'rind', 'schwein', 'laugen', 'gummibär'].forEach(function (k) { STEMS[k] = true; });
+function productKeys() {
+  var keys = {};
+  CATS.forEach(function (c) {
+    (c.kw || []).forEach(function (k) { if (!has(STEMS, k) && k.indexOf('*') < 0 && !/-$/.test(k)) keys[dupKey(k)] = true; });
+  });
+  return keys;
+}
+function splitWords(s) {
+  var words = s.split(/\s+/);
+  if (words.length < 2 || parseEntry(s).qty) return [s];
+  var keys = productKeys();
+  if (has(keys, dupKey(s))) return [s];
+  for (var i = 0; i < words.length; i++) if (!has(keys, dupKey(words[i]))) return [s];
+  return words.map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); });
+}
 function splitSpoken(text) {
-  var L = speech();
+  var L = speech(), out = [];
   if (L === SPEECH.en) text = text.replace(/\bone\s+and\s+a\s+half\b/gi, '1.5');
-  return text.split(L.split).map(spokenPart).filter(function (x) { return x && !L.drop.test(x); });
+  text.split(L.split).map(spokenPart).forEach(function (p) { out = out.concat(splitWords(p)); });
+  return out.filter(function (x) { return x && !L.drop.test(x); });
 }
 
 var uid = function () { return Math.random().toString(36).slice(2, 9); };
